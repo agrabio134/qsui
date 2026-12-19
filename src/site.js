@@ -1,4 +1,4 @@
-// Main page: lore, episodes, gallery, particles. The Burn Vault lives on burn.html.
+// Main page: lore, episodes, gallery, particles. The Burn Vault lives on /burn.
 import { CONFIG } from "./config.js";
 import * as fx from "./effects.js";
 import { voxelDroplet } from "./voxels.js";

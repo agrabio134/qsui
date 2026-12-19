@@ -1,13 +1,13 @@
 # Quantum Sui ($QSUI) — website + Burn Vault
 
-- **Website:** `site/index.html` (story, episodes, gallery) and `site/burn.html` (the Burn Vault).
-- **Hosting:** GitHub Pages, deployed by `.github/workflows/pages.yml` on every push to `main`.
+- **Website:** `site/` — home page and `/burn` (the Burn Vault). Clean URLs, no `.html`.
+- **Hosting:** Vercel (project `qsui`), deploys automatically on every push to `main`. Settings in `vercel.json`.
 - **Burn bot:** `.github/workflows/keeper.yml` runs `keeper/keeper.mjs` every hour.
 
 ## How the Burn Vault works
 There is no database. Everything is read from the Sui blockchain (GraphQL, `https://graphql.mainnet.sui.io/graphql`).
 
-1. A user picks a token, an amount and a duration (1–365 days) on `burn.html` and signs **one** transaction:
+1. A user picks a token, an amount and a duration (1–365 days) on `/burn` and signs **one** transaction:
    - the tokens go to the **vault** `0xa8572ed1e3d16aa7081cace33bffcbdf53b2331b01472deb5f401a6c8cb4dc5d`
    - `100,000 QSUI + N base units` go to the fee wallet `0x3299…b0ec` (N = days; that is how the duration is recorded on-chain)
 2. The order is split into equal daily slices: by the end of day *k* the vault has burned `amount × k / days`.
@@ -23,7 +23,6 @@ lists it in its log as "unmatched" so the team can refund it by hand.
    name `VAULT_SECRET_KEY`, value = the `suiprivkey1…` line from your backup file.
    Without it the bot runs read-only (it only prints what it would burn).
 2. **Gas** → send 1–2 SUI to the vault address. Each burn costs a tiny amount of gas.
-3. **Pages** → *Settings → Pages → Source: GitHub Actions* (already done if the site is live).
 4. **Test** → burn something small for 1 day. Then *Actions → Burn keeper → Run workflow*.
    The first slice burns after 24 hours.
 
