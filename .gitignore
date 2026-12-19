@@ -1,0 +1,5 @@
+node_modules/
+*.env
+.env*
+keeper/journal.json
+*BACKUP*

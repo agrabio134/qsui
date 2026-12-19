@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quantum Sui — $QSUI</title>
+<meta name="claude:search" content="Website for the Quantum Sui ($QSUI) community coin on Sui. A 3D voxel droplet built from the pixel logo breaks into particles, orbits and burns as you scroll, alongside lore, animated episodes, a meme gallery and a Burn Vault dApp where any Sui token burns daily like reverse vesting. Black page with electric blue and fire orange.">
+<meta name="description" content="Sui is entering the quantum era. $QSUI is the community signal, and the Burn Vault burns any Sui token daily, like vesting in reverse.">
+<meta property="og:title" content="Quantum Sui — $QSUI">
+<meta property="og:description" content="Same address. New key. Burn any Sui token, one day at a time.">
+<meta name="theme-color" content="#000000">
+<link rel="icon" href="{{FAV}}">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@300;400;600&family=Manrope:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#000;--ink:#f1f5ff;--dim:#9aa7bf;--line:rgba(255,255,255,.14);--blue:#1f5bff;--blue2:#3d8bff;--cyan:#5cc8ff;--fire:#ff6a1f;--ok:#3ddc97;--err:#ff6b81;
+  --disp:"Unbounded",system-ui,sans-serif;--sans:"Manrope",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,monospace}
+*{box-sizing:border-box;margin:0;padding:0;min-width:0}
+html{background:var(--bg);scroll-behavior:smooth;scroll-padding-top:80px}
+body{font:17px/1.6 var(--sans);color:var(--ink);background:var(--bg);overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+::selection{background:var(--blue);color:#fff}
+.wrap{width:min(1240px,92vw);margin:0 auto}
+h1,h2,h3{font-family:var(--disp);font-weight:300;letter-spacing:-.02em;line-height:1.04}
+h2{font-size:clamp(34px,5vw,64px)}
+.eyebrow{color:var(--cyan);font-weight:600;font-size:15px;margin-bottom:14px}
+section,header,footer{position:relative;z-index:2}
+#vox{position:fixed;inset:0;width:100vw;height:100vh;z-index:1;pointer-events:none}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 22px;border:1px solid var(--line);border-radius:4px;font:600 15px var(--sans);color:var(--ink);background:rgba(0,0,0,.35);backdrop-filter:blur(6px);cursor:pointer;transition:background .2s,border-color .2s,transform .2s,box-shadow .2s}
+.btn:hover{border-color:#fff}
+.btn.solid{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn.solid:hover{background:var(--blue2);box-shadow:0 0 30px rgba(31,91,255,.6)}
+.btn.sm{min-height:40px;padding:0 16px;font-size:14px}
+.btn.fire{background:var(--fire);border-color:var(--fire);color:#160600}
+.btn.copied{border-color:var(--ok);color:var(--ok)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<canvas id="vox" aria-hidden="true"></canvas>
+
+<style>
+.nav{position:fixed;top:0;left:0;right:0;z-index:50;transition:background .3s}
+.nav.scrolled{background:rgba(0,0,0,.7);backdrop-filter:blur(14px)}
+.nav .wrap{display:flex;align-items:center;gap:28px;height:72px}
+.brand{display:flex;align-items:center;gap:10px;font:400 20px var(--disp);letter-spacing:.06em}
+.brand img{width:28px;height:28px;image-rendering:pixelated;border-radius:3px}
+.nav-links{display:flex;gap:26px;margin-left:auto;font-size:15px}
+.nav-links a{color:#d9e2f5;transition:color .2s}.nav-links a:hover{color:#fff}
+.burger{display:none;margin-left:auto;background:none;border:1px solid var(--line);color:#fff;width:44px;height:44px;border-radius:4px;font-size:20px}
+@media (max-width:980px){
+  .nav-links{position:fixed;inset:72px 0 auto 0;flex-direction:column;gap:0;background:#000;border-bottom:1px solid var(--line);display:none}
+  .nav-links a{padding:18px 4vw;border-top:1px solid var(--line)}
+  body.menu-open .nav-links{display:flex}.burger{display:block}.nav .btn.sm{display:none}
+}
+</style>
+<nav class="nav"><div class="wrap">
+  <a class="brand" href="#top"><img src="{{LOGO}}" alt="">QSUI</a>
+  <div class="nav-links">
+    <a href="#story">Story</a><a href="#about">What is QSUI</a><a href="#episodes">Episodes</a>
+    <a href="burn.html">Burn Vault</a><a href="#gallery">Gallery</a><a href="#token">Contract</a>
+  </div>
+  <a class="btn sm fire" href="burn.html">Burn Vault</a>
+  <button class="burger" aria-label="Menu">≡</button>
+</div></nav>
+
+<style>
+.hero{min-height:100svh;display:flex;flex-direction:column;justify-content:flex-end;padding-bottom:36px}
+.hero h1{font-size:clamp(46px,12vw,190px);font-weight:300;letter-spacing:-.03em;line-height:.9;margin-bottom:22px;white-space:nowrap}
+.hero-row{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;flex-wrap:wrap}
+.hero-row p{max-width:460px;font-size:18px;color:#dbe4f7}
+.cta{display:flex;gap:10px;flex-wrap:wrap}
+</style>
+<header class="hero" id="top" data-vox="hero"><div class="wrap">
+  <h1 id="hero-title">Quantum Sui</h1>
+  <div class="hero-row">
+    <p>Sui changed its locks before the quantum machine showed up. <b>$QSUI</b> is the droplet that formed in between, and the furnace where any Sui token burns, one day at a time.</p>
+    <div class="cta">
+      <a class="btn solid" href="burn.html">Open the Burn Vault</a>
+      <a class="btn" href="https://www.blast.fun/coin/0xb5d52b6fc4cfcd15ec65ebfb10437709057b0d0aa6d69f1d0f885dea9eeaceb8%3A%3Aqsui%3A%3AQSUI" target="_blank" rel="noopener">Buy on blast.fun</a>
+      <button class="btn" data-copy="0xb5d52b6fc4cfcd15ec65ebfb10437709057b0d0aa6d69f1d0f885dea9eeaceb8::qsui::QSUI">Copy address</button>
+    </div>
+  </div>
+</div></header>
+
+<style>
+#story{padding:22vh 0 10vh}
+.chap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,5vw,80px);align-items:center;margin-bottom:26vh}
+.chap:nth-child(even) .txt{order:2}
+.chap .txt{background:rgba(0,0,0,.55);backdrop-filter:blur(3px);padding:8px 0;border-radius:6px}
+.chap h2{font-size:clamp(32px,4.2vw,56px);margin-bottom:20px}
+.chap p{color:#cfd8ea;font-size:18px;max-width:540px}
+.chap p+p{margin-top:14px}
+.chap blockquote{font:300 clamp(22px,2.4vw,30px)/1.3 var(--disp);color:#fff;margin:22px 0;max-width:560px}
+.clip{position:relative;border-radius:8px;overflow:hidden;border:1px solid var(--line);aspect-ratio:16/10;background:#050a18;box-shadow:0 30px 80px -30px rgba(31,91,255,.55)}
+.clip video{width:100%;height:100%;object-fit:cover;display:block}
+.clip span{position:absolute;left:12px;bottom:10px;font-size:13px;font-weight:600;background:rgba(0,0,0,.6);padding:4px 10px;border-radius:3px}
+.endings{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:26px}
+.endings div{border:1px solid var(--line);border-radius:6px;padding:20px;background:rgba(0,0,0,.6)}
+.endings h3{font-size:20px;margin-bottom:8px}.endings p{font-size:15px}
+@media (max-width:860px){.chap{grid-template-columns:1fr;margin-bottom:16vh}.chap:nth-child(even) .txt{order:0}.endings{grid-template-columns:1fr}}
+</style>
+<section id="story" data-vox="scatter"><div class="wrap">
+  <article class="chap"><div class="txt">
+    <div class="eyebrow">Before</div>
+    <h2>Every key casts a shadow</h2>
+    <p>Every time a wallet signs, it leaves its public key out in the open. Old cryptography rests on one promise: nobody can trace that shadow back to the secret.</p>
+    <p>Somewhere, machines were learning to count in superposition. The promise started to look temporary.</p>
+  </div><figure class="clip"><video data-auto muted loop playsinline preload="none" poster="media/ep2.jpg" src="media/ep2.mp4"></video><span>Ep. 2 · The Shadow</span></figure></article>
+
+  <article class="chap"><div class="txt">
+    <div class="eyebrow">The quiet threat</div>
+    <h2>Harvest now. Decrypt later.</h2>
+    <p>The danger isn't today's machine. It's tomorrow's machine, reading whatever gets recorded today. Most people never change their keys, and the keys that sleep longest are the most exposed.</p>
+    <blockquote>Networks that keep their promises have to move first.</blockquote>
+  </div><figure class="clip"><video data-auto muted loop playsinline preload="none" poster="media/ep3.jpg" src="media/ep3.mp4"></video><span>Ep. 3 · The Machine</span></figure></article>
+
+  <article class="chap"><div class="txt">
+    <div class="eyebrow">9 December 2026 · protocol 145</div>
+    <h2>Sui moved first</h2>
+    <p>Post-quantum signatures went live on Sui Mainnet. ML-DSA-65 is a NIST standard, not an experiment, and it's optional. An account can rotate to a quantum-resistant key <b>without changing its address or moving a single coin</b>.</p>
+    <blockquote>Same address. New key.</blockquote>
+  </div><figure class="clip"><video data-auto muted loop playsinline preload="none" poster="media/ep1.jpg" src="media/ep1.mp4"></video><span>Ep. 1 · Awakening</span></figure></article>
+
+  <article class="chap"><div class="txt">
+    <div class="eyebrow">The moment of rotation</div>
+    <h2>And a droplet condensed</h2>
+    <p>Between the old key and the new one, something held both states at once. A single droplet, blue and white and made of pixels, formed in the gap and wouldn't collapse.</p>
+    <p>The community named it <b>$QSUI</b>. It carries the signal of the quantum era, and it carries a fire. Whatever goes into its vault gets unmade, one day at a time, until only the proof is left.</p>
+    <div class="endings">
+      <div><h3>The machine wins</h3><p>Every sleeping key has a thief standing over it.</p></div>
+      <div><h3>The math wins</h3><p>The locks get changed in time. Sui already started.</p></div>
+    </div>
+  </div><figure class="clip"><video data-auto muted loop playsinline preload="none" poster="media/ep4.jpg" src="media/ep4.mp4"></video><span>Ep. 4 · Escape Velocity</span></figure></article>
+</div></section>
+
+<style>
+#about{padding:16vh 0}
+#about h2{max-width:900px;margin-bottom:56px}
+.facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.fact{border:1px solid var(--line);border-radius:6px;padding:28px 24px;background:rgba(0,0,0,.72);backdrop-filter:blur(6px);transition:border-color .3s,transform .3s}
+.fact:hover{border-color:var(--blue2);transform:translateY(-4px)}
+.fact b{display:block;font:300 34px var(--disp);color:var(--cyan);margin-bottom:16px}
+.fact h3{font-size:20px;margin-bottom:8px}
+.fact p{color:var(--dim);font-size:15px}
+@media (max-width:960px){.facts{grid-template-columns:1fr 1fr}}@media (max-width:560px){.facts{grid-template-columns:1fr}}
+</style>
+<section id="about" data-vox="ring"><div class="wrap">
+  <div class="eyebrow">What is $QSUI</div>
+  <h2>A community signal for Sui's quantum era, with a furnace attached</h2>
+  <div class="facts">
+    <div class="fact"><b>Sui</b><h3>Community coin</h3><p>A flag for everyone who sees where Sui is heading: quantum-ready, ahead of the threat.</p></div>
+    <div class="fact"><b>Any</b><h3>Burn any token</h3><p>Put QSUI, LOFI or any Sui coin in the vault and it burns daily over 7, 10, 30, 90 days or a period you pick.</p></div>
+    <div class="fact"><b>Daily</b><h3>Vesting, reversed</h3><p>Vesting releases a slice every day. The vault destroys a slice every day, sent to the 0x0 dead address.</p></div>
+    <div class="fact"><b>0x0</b><h3>Every burn on-chain</h3><p>Each deposit and each daily burn is a public transaction anyone can check on Suiscan.</p></div>
+  </div>
+</div></section>
+
+<style>
+#episodes{padding:14vh 0}
+.theater{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:18px;margin-top:40px}
+.screen{border-radius:8px;overflow:hidden;border:1px solid var(--line);background:#000;aspect-ratio:16/9;box-shadow:0 40px 100px -40px rgba(31,91,255,.7)}
+.screen video{width:100%;height:100%;display:block;background:#000}
+.eps{display:grid;gap:8px;align-content:start;max-height:min(70vh,560px);overflow:auto}
+.ep{display:grid;grid-template-columns:120px 1fr;gap:12px;align-items:center;padding:8px;border:1px solid var(--line);border-radius:6px;background:rgba(0,0,0,.7);color:var(--ink);font:inherit;text-align:left;cursor:pointer;transition:border-color .2s}
+.ep img{width:120px;aspect-ratio:16/9;object-fit:cover;border-radius:4px}
+.ep b{display:block;font-size:15px}.ep small{color:var(--dim);font-size:13px}
+.ep.on,.ep:hover{border-color:var(--blue2)}
+.ep.on b{color:var(--cyan)}
+@media (max-width:900px){.theater{grid-template-columns:1fr}.eps{max-height:none}}
+</style>
+<section id="episodes" data-vox="faint"><div class="wrap">
+  <div class="eyebrow">The droplet files</div>
+  <h2>Seven episodes. One droplet.</h2>
+  <div class="theater">
+    <div class="screen"><video id="ep-player" controls playsinline preload="none" poster="media/ep1.jpg" src="media/ep1.mp4"></video></div>
+    <div class="eps" id="ep-list"></div>
+  </div>
+</div></section>
+
+<style>
+#burn{padding:16vh 0}
+.burn-cta{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:40px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:clamp(28px,5vw,64px);background:linear-gradient(135deg,rgba(255,106,31,.16),rgba(0,0,0,.8) 55%);backdrop-filter:blur(6px)}
+.burn-cta p{color:#cfd8ea;margin:18px 0 28px;max-width:520px}
+.burn-cta ol{list-style:none;display:grid;gap:12px;counter-reset:s}
+.burn-cta li{counter-increment:s;display:grid;grid-template-columns:40px 1fr;gap:12px;align-items:start;color:#dbe4f7}
+.burn-cta li::before{content:counter(s);display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--fire);color:#160600;font-weight:700}
+.btn.fire{background:var(--fire);border-color:var(--fire);color:#160600}.btn.fire:hover{box-shadow:0 0 34px rgba(255,106,31,.6)}
+@media (max-width:860px){.burn-cta{grid-template-columns:1fr}}
+</style>
+<section id="burn" data-vox="embers"><div class="wrap"><div class="burn-cta">
+  <div><div class="eyebrow">Burn Vault</div><h2>Set it. Watch it burn.</h2>
+  <p>Put any Sui token in the vault, pick how long, and it burns an equal slice every day until nothing is left. Vesting, in reverse. Every burn is public on Sui.</p>
+  <a class="btn fire" href="burn.html">Open the Burn Vault →</a></div>
+  <ol><li>Pick a token and an amount, like 1,000,000 LOFI.</li><li>Pick how long: 7, 10, 30, 90 days or your own.</li><li>Sign once. The fee is 100,000 QSUI.</li><li>Every day an equal slice goes to the 0x0 dead address.</li></ol>
+</div></div></section>
+
+<style>
+#gallery{padding:14vh 0 10vh}
+.strip{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;padding:40px 4vw 24px;scrollbar-width:thin}
+.art{flex:none;width:min(360px,74vw);scroll-snap-align:center;border:0;padding:0;background:none;cursor:zoom-in;color:var(--ink);text-align:left}
+.art img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;border:1px solid var(--line);display:block;transition:transform .35s,box-shadow .35s}
+.art:hover img{transform:translateY(-6px) rotate(-1deg);box-shadow:0 30px 60px -20px rgba(31,91,255,.7)}
+.art span{display:block;margin-top:10px;font-weight:600;font-size:15px}
+.strip-nav{display:flex;gap:8px}
+.ghead{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap}
+#lightbox{margin:auto;border:0;background:transparent;max-width:min(92vw,900px);padding:0}
+#lightbox img{width:100%;max-height:86vh;object-fit:contain;border-radius:8px;display:block}
+#lightbox button{position:absolute;top:8px;right:8px}
+</style>
+<section id="gallery" data-vox="faint">
+  <div class="wrap ghead"><div><div class="eyebrow">Gallery</div><h2>The droplet, off duty</h2></div>
+    <div class="strip-nav"><button class="btn sm" id="g-prev" aria-label="Previous">←</button><button class="btn sm" id="g-next" aria-label="Next">→</button></div></div>
+  <div class="strip" id="strip"></div>
+</section>
+
+<style>
+#token{padding:14vh 0 18vh;min-height:90vh}
+.tok{max-width:600px}
+.addr{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:32px 0 18px}
+.addr span{font:500 15px var(--mono);text-align:center;padding:10px 4px;border:1px solid var(--line);border-radius:4px;background:rgba(0,0,0,.75)}
+.addr span.tail{grid-column:1/-1;color:var(--cyan)}
+.tt{width:100%;border-collapse:collapse;margin-top:30px;background:rgba(0,0,0,.7)}
+.tt td{padding:14px 0;border-bottom:1px solid var(--line)}
+.tt td:first-child{color:var(--dim);width:40%}
+</style>
+<section id="token" data-vox="right"><div class="wrap"><div class="tok">
+  <div class="eyebrow">Contract</div>
+  <h2>One droplet, one address</h2>
+  <p style="color:var(--dim);margin-top:16px">Copies show up fast. Check every character before you buy.</p>
+  <div class="addr" id="addr"></div>
+  <div class="cta">
+    <button class="btn solid" data-copy="0xb5d52b6fc4cfcd15ec65ebfb10437709057b0d0aa6d69f1d0f885dea9eeaceb8::qsui::QSUI">Copy address</button>
+    <a class="btn" href="https://www.blast.fun/coin/0xb5d52b6fc4cfcd15ec65ebfb10437709057b0d0aa6d69f1d0f885dea9eeaceb8%3A%3Aqsui%3A%3AQSUI" target="_blank" rel="noopener">Open on blast.fun</a>
+    <a class="btn" href="https://x.com/QsuiOne" target="_blank" rel="noopener">Follow on X</a>
+  </div>
+  <table class="tt">
+    <tr><td>Ticker</td><td>$QSUI</td></tr>
+    <tr><td>Chain</td><td>Sui Mainnet</td></tr>
+    <tr><td>Launched on</td><td>blast.fun</td></tr>
+    <tr><td>Utility</td><td><a href="burn.html" style="color:var(--cyan)">Burn Vault</a> · 100,000 QSUI per order</td></tr>
+    <tr><td>Read more</td><td><a href="https://www.sui.io/blog/suis-post-quantum-signature-schemes" target="_blank" rel="noopener" style="color:var(--cyan)">Sui's post-quantum plan ↗</a></td></tr>
+  </table>
+</div></div></section>
+
+<style>
+footer{padding:12vh 0 60px;border-top:1px solid var(--line);background:rgba(0,0,0,.6)}
+footer h2{font-size:clamp(30px,4vw,52px);max-width:760px;margin-bottom:24px}
+footer p{color:var(--dim);font-size:14.5px;max-width:860px}
+</style>
+<footer data-vox="embers"><div class="wrap">
+  <h2>The future is quantum. The past burns daily.</h2>
+  <p>$QSUI is a community memecoin. It isn't affiliated with, endorsed by, or issued by Sui Foundation or Mysten Labs, and it has no quantum technology of its own. All the post-quantum technology mentioned here is built by Sui. The Burn Vault runs off-chain: deposited tokens sit in a vault wallet run by the QSUI team until they're burned on schedule, and burns can't be undone. Memecoins often go to zero. Nothing here is financial advice.</p>
+</div></footer>
+
+<dialog id="lightbox"><img alt=""><button class="btn sm" aria-label="Close">×</button></dialog>
+<div id="toasts"></div>
+<style>
+.wallet-opt{display:flex;align-items:center;gap:14px;width:100%;min-height:56px;padding:10px 18px;background:none;border:0;border-bottom:1px solid var(--line);color:var(--ink);font:500 16px var(--sans);text-align:left;cursor:pointer}
+.wallet-opt:hover{background:rgba(61,139,255,.12)}.wallet-opt img{width:30px;height:30px}.wallet-opt span{flex:1}.wallet-opt i{font-style:normal;color:var(--cyan)}
+#wallet-list .muted{padding:20px;color:var(--dim)}#wallet-list a{color:var(--cyan)}
+dialog::backdrop{background:rgba(0,0,0,.85);backdrop-filter:blur(4px)}
+#toasts{position:fixed;right:16px;bottom:16px;z-index:90;display:grid;gap:10px;max-width:min(420px,90vw)}
+.toast{background:#070d1c;border:1px solid var(--line);border-left:3px solid var(--cyan);border-radius:5px;padding:14px 16px;font-size:14px;animation:tIn .35s both;transition:opacity .4s,transform .4s;overflow-wrap:anywhere}
+.toast a{color:var(--cyan)}.toast.ok{border-left-color:var(--ok)}.toast.err{border-left-color:var(--err)}.toast.warn{border-left-color:var(--fire)}
+.toast.out{opacity:0;transform:translateX(30px)}
+@keyframes tIn{from{opacity:0;transform:translateY(14px)}}
+.reveal{opacity:0;transform:translateY(40px);transition:opacity 1s cubic-bezier(.2,.7,.2,1),transform 1s cubic-bezier(.2,.7,.2,1)}
+.reveal.in{opacity:1;transform:none}
+</style>
+
+<!--APP-->
+</body>
+</html>

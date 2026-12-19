@@ -1,0 +1,4 @@
+{ "name": "qsui-site", "private": true, "type": "module",
+  "scripts": { "build": "node build.mjs", "test": "node test/ledger.test.mjs" },
+  "dependencies": { "@mysten/sui": "3.2.0", "@mysten/wallet-standard": "0.23.0" },
+  "devDependencies": { "esbuild": "^0.25.0" } }

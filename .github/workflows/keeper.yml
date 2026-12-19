@@ -1,0 +1,38 @@
+name: Burn keeper
+on:
+  schedule: [{ cron: "7 * * * *" }]   # every hour at :07
+  workflow_dispatch:
+    inputs:
+      dry_run: { description: "Only show what would burn", type: boolean, default: false }
+  push:
+    branches: [main]
+    paths: ["keeper/**", "src/ledger.js", "src/config.js", ".github/workflows/keeper.yml"]
+permissions:
+  contents: write   # only for the monthly heartbeat commit below
+concurrency: { group: keeper, cancel-in-progress: false }
+jobs:
+  burn:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node test/ledger.test.mjs
+      - run: npm install --no-audit --no-fund
+        working-directory: keeper
+      - name: Burn what is due
+        working-directory: keeper
+        run: node keeper.mjs
+        env:
+          VAULT_SECRET_KEY: ${{ secrets.VAULT_SECRET_KEY }}
+          DRY_RUN: ${{ (github.event_name == 'push' || inputs.dry_run) && '1' || '' }}
+      # GitHub pauses scheduled workflows after 60 days without commits. A tiny monthly commit keeps the bot alive.
+      - name: Monthly heartbeat
+        if: github.event_name == 'schedule'
+        run: |
+          if [ "$(date -u +%d%H)" = "0100" ]; then
+            date -u > .github/heartbeat
+            git config user.name "qsui-keeper"; git config user.email "actions@users.noreply.github.com"
+            git add .github/heartbeat && git commit -m "keeper heartbeat" && git push
+          fi
