@@ -6,6 +6,7 @@ import { CONFIG, VAULT_READY } from "./config.js";
 import { loadLedger, coinMeta, feeRawOf, feeSplit, dailySlices, scheduledBy, normAddr, normType, DAY } from "./ledger.js";
 import { voxelDroplet } from "./voxels.js";
 import * as fx from "./effects.js";
+import { dancer } from "./dancer.js";
 import { $, $$, short, esc, toRaw, fromRaw, toast, fmtDate, wireCommon } from "./util.js";
 
 const client = new SuiGraphQLClient({ url: CONFIG.GRAPHQL_URL, network: CONFIG.NETWORK });
@@ -298,6 +299,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   setInterval(tick, 1000);
   setInterval(refreshLedger, 60_000);
   refreshLedger();
+  dancer({ href: "#ignite-sec", say: "Pick a token!" });
   let name; try { name = localStorage.getItem("qsui-wallet"); } catch {}
   if (name) {
     const tryIt = () => { const w = walletList().find((x) => x.name === name); if (w && !state.account) connect(w, true); return !!w; };

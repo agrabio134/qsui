@@ -3,6 +3,7 @@ import { CONFIG } from "./config.js";
 import * as fx from "./effects.js";
 import { voxelDroplet } from "./voxels.js";
 import { $, $$, wireCommon } from "./util.js";
+import { dancer } from "./dancer.js";
 
 const EPISODES = [
   ["ep1", "Awakening", "The droplet charges up in the valley"],
@@ -53,4 +54,5 @@ document.addEventListener("DOMContentLoaded", () => {
   voxelDroplet($("#vox"));
   fx.scramble($("#hero-title"), null, 900);
   fx.reveals();
+  dancer({ href: "/burn", say: "Burn with me 🔥", showAfter: "#story" });
 });
