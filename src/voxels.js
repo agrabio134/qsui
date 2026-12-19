@@ -75,7 +75,7 @@ export function voxelDroplet(canvas) {
     const x = Math.cos(a) * R, z = Math.sin(a) * R, y = Math.sin(a) * R * 0.28 + Math.sin(i + t) * 14;
     const p = 900 / (900 + z);
     out.x = W / 2 + x * p; out.y = H / 2 + y * p; out.s = (3 + v.sz * 0.5) * p; out.z = z;
-    out.a = 0.42 * clamp(p, 0.3, 1); out.shade = 1; out.fire = 0;
+    out.a = 0.3 * clamp(p, 0.3, 1); out.shade = 1; out.fire = 0;
   };
   const embers = (v, t, i, out) => {
     const k = (t * 0.05 * v.sp + v.rise) % 1;

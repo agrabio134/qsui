@@ -7,8 +7,10 @@ export const CONFIG = {
 
   // Flat fee per burn order, in whole QSUI
   FEE_QSUI: 100000n,
+  // Share of every fee burned on the spot (sent to 0x0 in the same transaction). The rest goes to marketing.
+  FEE_BURN_PCT: 60,
 
-  // Wallet that receives the fee
+  // Marketing wallet: receives the remaining 40% of each fee
   FEE_ADDRESS: "0x32992c0ba10a77cbe918f403faa74614bf73c0e0459d30ed2178d7c50a44b0ec",
 
   // Vault wallet: holds tokens until they are burned. The keeper bot holds its key.

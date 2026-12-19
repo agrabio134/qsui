@@ -1,8 +1,9 @@
 // The vault's ledger, rebuilt from the blockchain. No database: every order and every burn
 // is a public Sui transaction, so the website and the keeper bot both read the same truth.
 //
-// Order  = a tx (not sent by the vault) that moves ONE token into the vault and pays
-//          FEE + days base units of QSUI to the fee wallet. days = fee extra.
+// Order  = a tx (not sent by the vault) that moves ONE token into the vault, burns 60% of the
+//          QSUI fee straight to 0x0, and pays the other 40% + days base units to the marketing
+//          wallet. days = the extra base units.
 // Burn   = a tx sent by the vault that moves tokens to 0x0.
 // Schedule: an order of A tokens over D days burns floor(A*k/D) by the end of day k.
 import { CONFIG } from "./config.js";
@@ -34,12 +35,19 @@ export function dailySlices(amount, days, start) {
 }
 
 /** Turn raw transactions into orders + burn totals. Pure: no network. */
+export function feeSplit(feeRaw, cfg = CONFIG) {
+  const burn = (feeRaw * BigInt(cfg.FEE_BURN_PCT ?? 60)) / 100n;
+  return { burn, mkt: feeRaw - burn };
+}
+
 export function parseLedger(txs, { feeRaw, cfg = CONFIG }) {
+  const split = feeSplit(feeRaw, cfg);
   const vault = normAddr(cfg.VAULT_ADDRESS);
   const feeAddr = normAddr(cfg.FEE_ADDRESS);
   const qsui = normType(cfg.QSUI_TYPE);
   const burnAddr = normAddr(cfg.BURN_ADDRESS);
   const orders = [], burned = {}, burnTxs = [], unmatched = [];
+  let feeBurned = 0n;
 
   for (const tx of txs) {
     if (!tx.success) continue;
@@ -57,11 +65,15 @@ export function parseLedger(txs, { feeRaw, cfg = CONFIG }) {
     const toVault = ch.filter((c) => c.addr === vault && c.amount > 0n);
     if (!toVault.length) continue;
     const fee = ch.find((c) => c.addr === feeAddr && c.type === qsui && c.amount > 0n);
-    const days = fee ? Number(fee.amount - feeRaw) : NaN;
+    const feeBurn = ch.find((c) => c.addr === burnAddr && c.type === qsui && c.amount > 0n);
+    let days = NaN;
+    if (fee && feeBurn && feeBurn.amount >= split.burn) days = Number(fee.amount - split.mkt);
+    else if (fee) days = Number(fee.amount - feeRaw); // full fee to marketing (older format)
     if (toVault.length !== 1 || !fee || !(days >= cfg.MIN_DAYS && days <= cfg.MAX_DAYS)) {
       unmatched.push({ digest: tx.digest, sender, deposits: toVault });
       continue;
     }
+    if (feeBurn) feeBurned += feeBurn.amount;
     orders.push({ digest: tx.digest, owner: sender, coinType: toVault[0].type, amount: toVault[0].amount, days, start: tx.timestampMs ?? Date.now() });
   }
 
@@ -74,7 +86,7 @@ export function parseLedger(txs, { feeRaw, cfg = CONFIG }) {
     o.burned = take;
     left[o.coinType] = (left[o.coinType] || 0n) - take;
   }
-  return { orders, burned, burnTxs, unmatched };
+  return { orders, burned, burnTxs, unmatched, feeBurned };
 }
 
 /** What the keeper must burn right now, per coin type. */

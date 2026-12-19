@@ -3,7 +3,7 @@ import { SuiGraphQLClient } from "@mysten/sui/graphql";
 import { Transaction, coinWithBalance } from "@mysten/sui/transactions";
 import { getWallets } from "@mysten/wallet-standard";
 import { CONFIG, VAULT_READY } from "./config.js";
-import { loadLedger, coinMeta, feeRawOf, dailySlices, scheduledBy, normAddr, normType, DAY } from "./ledger.js";
+import { loadLedger, coinMeta, feeRawOf, feeSplit, dailySlices, scheduledBy, normAddr, normType, DAY } from "./ledger.js";
 import { voxelDroplet } from "./voxels.js";
 import * as fx from "./effects.js";
 import { $, $$, short, esc, toRaw, fromRaw, toast, fmtDate, wireCommon } from "./util.js";
@@ -167,8 +167,10 @@ async function ignite() {
     const tx = new Transaction();
     tx.setSender(state.account.address);
     tx.transferObjects([coinWithBalance({ type: tok.type, balance: raw })], CONFIG.VAULT_ADDRESS);
-    // fee + days base units: the extra units record the duration on-chain
-    tx.transferObjects([coinWithBalance({ type: QSUI, balance: feeRaw + BigInt(days) })], CONFIG.FEE_ADDRESS);
+    // fee: 60% burned right now, 40% (+ days base units, which record the duration) to marketing
+    const split = feeSplit(feeRaw);
+    tx.transferObjects([coinWithBalance({ type: QSUI, balance: split.burn })], CONFIG.BURN_ADDRESS);
+    tx.transferObjects([coinWithBalance({ type: QSUI, balance: split.mkt + BigInt(days) })], CONFIG.FEE_ADDRESS);
 
     const w = state.wallet;
     let r;
@@ -259,7 +261,7 @@ function renderStats() {
   fx.countUp($("#st-orders"), l.orders.length, (v) => Math.round(v).toLocaleString());
   fx.countUp($("#st-active"), active, (v) => Math.round(v).toLocaleString());
   fx.countUp($("#st-tokens"), new Set(l.orders.map((o) => o.coinType)).size, (v) => Math.round(v).toLocaleString());
-  $("#st-qsui").textContent = fromRaw(l.burned[QSUI] || 0n, qd, 0);
+  $("#st-qsui").textContent = fromRaw((l.burned[QSUI] || 0n) + (l.feeBurned || 0n), qd, 0);
 }
 
 function tick() {

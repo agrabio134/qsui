@@ -146,7 +146,16 @@ section,header,footer{position:relative;z-index:2}
 
 <style>
 #about{padding:16vh 0}
-#about h2{max-width:900px;margin-bottom:56px}
+#about h2{max-width:900px;margin-bottom:28px}
+.why{max-width:860px;margin-bottom:48px}
+.why .lead{font-size:clamp(20px,2vw,26px);line-height:1.45;color:#e6eefc;margin-bottom:16px}.why .lead b{color:#8fd8ff;font-weight:700}
+.why p{color:#b8c7de;font-size:18px}
+.split{margin-top:34px}
+.split-bar{display:flex;height:58px;border-radius:999px;overflow:hidden;border:1px solid var(--line)}
+.split-bar i,.split-bar em{display:flex;align-items:center;padding:0 22px;font:700 17px var(--sans);font-style:normal}
+.split-bar i{background:linear-gradient(90deg,#ff6a1f,#ffb03d);color:#1a0700}
+.split-bar em{flex:1;background:rgba(61,139,255,.25);color:#dbe9ff;justify-content:flex-end}
+.split p{color:var(--dim);font-size:15px;margin-top:10px}
 .facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
 .fact{border:1px solid var(--line);border-radius:18px;padding:28px 24px;background:rgba(3,13,34,.72);backdrop-filter:blur(6px);transition:border-color .3s,transform .3s}
 .fact:hover{border-color:var(--blue2);transform:translateY(-4px)}
@@ -155,14 +164,22 @@ section,header,footer{position:relative;z-index:2}
 .fact p{color:var(--dim);font-size:15px}
 @media (max-width:960px){.facts{grid-template-columns:1fr 1fr}}@media (max-width:560px){.facts{grid-template-columns:1fr}}
 </style>
-<section id="about" data-vox="ring"><div class="wrap">
+<section id="about" data-vox="faint"><div class="wrap">
   <div class="eyebrow">What is $QSUI</div>
-  <h2>A community signal for Sui's quantum era, with a furnace attached</h2>
+  <h2>The mascot of the Quantum Sui narrative</h2>
+  <div class="why">
+    <p class="lead">$QSUI launched on blast.fun with one belief: <b>quantum-resistant technology will be one of the biggest narratives of the coming bull run.</b></p>
+    <p>Quantum computers threaten the signatures that protect digital money, and that isn't only a crypto problem. Banks, stock markets and every system built on today's cryptography face the same deadline. Sui moved first. $QSUI is the face of that story.</p>
+  </div>
   <div class="facts">
-    <div class="fact"><b>Sui</b><h3>Community coin</h3><p>A flag for everyone who sees where Sui is heading: quantum-ready, ahead of the threat.</p></div>
+    <div class="fact"><b>Mascot</b><h3>Face of the narrative</h3><p>The droplet that stands for Sui's quantum-ready future, made for the community to rally around.</p></div>
     <div class="fact"><b>Any</b><h3>Burn any token</h3><p>Put QSUI, LOFI or any Sui coin in the vault and it burns daily over 7, 10, 30, 90 days or a period you pick.</p></div>
-    <div class="fact"><b>Daily</b><h3>Vesting, reversed</h3><p>Vesting releases a slice every day. The vault destroys a slice every day, sent to the 0x0 dead address.</p></div>
-    <div class="fact"><b>0x0</b><h3>Every burn on-chain</h3><p>Each deposit and each daily burn is a public transaction anyone can check on Suiscan.</p></div>
+    <div class="fact"><b>60%</b><h3>Fees get burned</h3><p>Every Burn Vault fee is split on-chain in the same transaction: 60% burned forever, 40% to marketing.</p></div>
+    <div class="fact"><b>0x0</b><h3>Every burn on-chain</h3><p>Each deposit, fee burn and daily burn is a public transaction anyone can check on Suiscan.</p></div>
+  </div>
+  <div class="split">
+    <div class="split-bar"><i style="width:60%"><span>60% burned</span></i><em><span>40% marketing</span></em></div>
+    <p>Where every 100,000 QSUI fee goes, automatically, in the same transaction.</p>
   </div>
 </div></section>
 

@@ -6,7 +6,8 @@ const feeRaw = 100000n * 10n ** 6n;
 const now = Date.now(), A = "0x" + "aa".repeat(32);
 const dep = (digest, start, type, amt, days, feeExtra = days) => ({ digest, sender: A, timestampMs: start, success: true, balanceChanges: [
   { address: A, coinType: type, amount: String(-amt) }, { address: V, coinType: type, amount: String(amt) },
-  { address: F, coinType: Q, amount: String(feeRaw + BigInt(feeExtra)) } ] });
+  { address: "0x0", coinType: Q, amount: String(feeRaw * 60n / 100n) },
+  { address: F, coinType: Q, amount: String(feeRaw * 40n / 100n + BigInt(feeExtra)) } ] });
 const burn = (digest, type, amt) => ({ digest, sender: V, timestampMs: now, success: true, balanceChanges: [ { address: V, coinType: type, amount: String(-amt) }, { address: "0x0", coinType: type, amount: String(amt) } ] });
 
 // slices sum exactly
@@ -28,4 +29,5 @@ assert.equal(parseLedger([dep("x", now, LOFI, 1n, 0)], { feeRaw, cfg: cfg0 }).or
 assert.equal(parseLedger([dep("y", Date.UTC(2026, 0, 1), LOFI, 1n, 5)], { feeRaw }).orders.length, 0);
 // after all days, everything due
 assert.equal(scheduledBy(L.orders[0], now + 30 * DAY), 700n);
+assert.equal(L.feeBurned, 3n * feeRaw * 60n / 100n - feeRaw*60n/100n);
 console.log("ledger tests passed");

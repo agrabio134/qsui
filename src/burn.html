@@ -139,7 +139,7 @@ section,header,footer{position:relative;z-index:2}
           </div>
         </div>
         <button class="btn" id="ignite" disabled><span>Connect wallet</span></button>
-        <p class="fine">One signature sends your tokens to the vault and the 100,000 QSUI fee to the team wallet. A few extra base units in the fee record the duration on-chain. Burns can't be undone.</p>
+        <p class="fine">One signature does it all: your tokens go to the vault, and the 100,000 QSUI fee splits on the spot. <b style="color:#ffb15c">60,000 QSUI is burned immediately</b> and 40,000 goes to marketing. A few extra base units record the duration on-chain. Burns can't be undone.</p>
       </div>
     </div>
     <div class="panel">
@@ -150,9 +150,9 @@ section,header,footer{position:relative;z-index:2}
           <div><dt>How long</dt><dd id="pv-days">30 days</dd></div>
           <div class="daily"><dt>Burned every day</dt><dd id="pv-daily">—</dd></div>
         </dl>
-        <div class="feeline"><span>Day-by-day split</span><span>Fee <b>100,000 QSUI</b></span></div>
+        <div class="feeline"><span>Day-by-day split</span><span>Fee <b>100,000 QSUI</b> · 60% burned · 40% marketing</span></div>
         <div class="tablebox" id="pv-table"></div>
-        <p class="fine">Vault <a id="vault-addr" target="_blank" rel="noopener"></a><br>Fee wallet <a id="fee-addr" target="_blank" rel="noopener">0x3299…b0ec</a> · Burn address <code>0x0</code></p>
+        <p class="fine">Vault <a id="vault-addr" target="_blank" rel="noopener"></a><br>Marketing wallet <a id="fee-addr" target="_blank" rel="noopener">0x3299…b0ec</a> · Burn address <code>0x0</code></p>
       </div>
     </div>
   </div>
@@ -197,7 +197,7 @@ details .tablebox{margin-top:8px;max-height:300px}
     <div><b id="st-orders">0</b><span>Burn orders</span></div>
     <div><b id="st-active">0</b><span>Burning now</span></div>
     <div><b id="st-tokens">0</b><span>Tokens in the furnace</span></div>
-    <div><b id="st-qsui">0</b><span>QSUI burned</span></div>
+    <div><b id="st-qsui">0</b><span>QSUI burned (incl. fees)</span></div>
   </div>
   <div class="tabs"><button class="tab on" data-tab="all">All burns</button><button class="tab" data-tab="mine">My burns</button><span id="furnace-status"></span></div>
   <div id="orders"></div>
