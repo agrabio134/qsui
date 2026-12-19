@@ -1,4 +1,4 @@
-// QSUI voxel droplet — a 3D pixel droplet built from the logo that breaks into particles,
+// QSUI liquid droplet — a 3D droplet of glossy bubbles built from the logo that breaks into particles,
 // orbits, rises as embers and reassembles as you scroll. Plain 2D canvas, no libraries.
 import { CELLS } from "./droplet-cells.js";
 
@@ -86,7 +86,7 @@ export function voxelDroplet(canvas) {
   };
 
   const MODES = {
-    hero: formAt(() => 0.5, () => (W < 760 ? 0.36 : 0.37), () => Math.min(W * 0.86, H * (W < 760 ? 0.5 : 0.55))),
+    hero: formAt(() => (W < 860 ? 0.5 : 0.74), () => (W < 860 ? 0.27 : 0.52), () => (W < 860 ? Math.min(W * 0.74, H * 0.4) : Math.min(W * 0.42, H * 0.62))),
     right: formAt(() => (W < 960 ? 0.5 : 0.76), () => 0.5, () => Math.min(W < 960 ? W * 0.7 : W * 0.36, H * 0.56)),
     scatter: scatter(0.5),
     faint: scatter(0.28),
@@ -124,7 +124,7 @@ export function voxelDroplet(canvas) {
       d.y -= d.v * dt * (reduce ? 0 : 1); if (d.y < -0.02) d.y = 1.02;
       ctx.globalAlpha = 0.25 + 0.25 * Math.sin(time * 1.5 + d.ph);
       ctx.fillStyle = "#9fd8ff";
-      ctx.fillRect(d.x * W, d.y * H, d.s, d.s);
+      ctx.beginPath(); ctx.arc(d.x * W, d.y * H, d.s * 0.7, 0, TAU); ctx.fill();
     }
 
     const [ma, mb, tt] = modePair();
@@ -157,12 +157,18 @@ export function voxelDroplet(canvas) {
       v.col = `rgb(${rgb[0] * sh | 0},${rgb[1] * sh | 0},${rgb[2] * sh | 0})`;
     }
     vox.sort((a, b) => b.z - a.z);
+    // liquid bubbles: each particle is a glossy droplet, not a square pixel
     for (const v of vox) {
       if (v.a <= 0.01) continue;
-      const g = v.s > 6 ? v.s * 0.88 : v.s;
+      const r = Math.max(0.8, v.s * 0.56);
       ctx.globalAlpha = v.a;
       ctx.fillStyle = v.col;
-      ctx.fillRect(v.sx - g / 2, v.sy - g / 2, g, g);
+      ctx.beginPath(); ctx.arc(v.sx, v.sy, r, 0, TAU); ctx.fill();
+      if (r > 2.5) {
+        ctx.globalAlpha = v.a * 0.55;
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath(); ctx.arc(v.sx - r * 0.32, v.sy - r * 0.34, r * 0.3, 0, TAU); ctx.fill();
+      }
     }
     ctx.globalAlpha = 1;
   }

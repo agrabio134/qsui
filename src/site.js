@@ -51,6 +51,6 @@ document.addEventListener("DOMContentLoaded", () => {
   wireCommon();
   media();
   voxelDroplet($("#vox"));
-  fx.scramble($("#hero-title"), null, 1200);
+  fx.scramble($("#hero-title"), null, 900);
   fx.reveals();
 });
