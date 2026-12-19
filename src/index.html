@@ -60,7 +60,7 @@ section,header,footer{position:relative;z-index:2}
 <nav class="nav"><div class="wrap">
   <a class="brand" href="#top"><img src="{{LOGO}}" alt="">QSUI</a>
   <div class="nav-links">
-    <a href="#story">Story</a><a href="#about">What is QSUI</a><a href="#episodes">Episodes</a>
+    <a href="#story">Story</a><a href="#timeline">Timeline</a><a href="#about">What is QSUI</a><a href="#episodes">Episodes</a>
     <a href="/burn">Burn Vault</a><a href="#gallery">Gallery</a><a href="#token">Contract</a>
   </div>
   <a class="btn sm fire" href="/burn">Burn Vault</a>
@@ -142,6 +142,38 @@ section,header,footer{position:relative;z-index:2}
       <div><h3>The math wins</h3><p>The locks get changed in time. Sui already started.</p></div>
     </div>
   </div><figure class="clip"><video data-auto muted loop playsinline preload="none" poster="media/ep4.jpg" src="media/ep4.mp4"></video><span>Ep. 4 · Escape Velocity</span></figure></article>
+</div></section>
+
+<style>
+#timeline{padding:14vh 0}
+#timeline .head{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;flex-wrap:wrap;margin-bottom:50px}
+#timeline .head p{max-width:440px;color:var(--dim)}
+.tl{position:relative;display:grid;gap:14px;max-width:980px}
+.tl::before{content:"";position:absolute;left:21px;top:10px;bottom:10px;width:2px;background:linear-gradient(var(--cyan),var(--blue) 70%,rgba(61,139,255,.15))}
+.tli{position:relative;display:grid;grid-template-columns:44px minmax(0,1fr);gap:18px;align-items:start}
+.dot{position:relative;z-index:1;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:#06132e;border:2px solid var(--blue2)}
+.dot::after{content:"";width:12px;height:12px;border-radius:50%;background:var(--blue2)}
+.tli.next .dot{border-style:dashed;border-color:rgba(159,177,204,.5)}.tli.next .dot::after{background:transparent;border:2px solid rgba(159,177,204,.6)}
+.tli.live .dot{border-color:var(--fire);box-shadow:0 0 0 6px rgba(255,106,31,.15),0 0 30px rgba(255,106,31,.55)}.tli.live .dot::after{background:var(--fire);animation:pulse 1.6s infinite}
+.tli.now .dot{border-color:var(--cyan)}.tli.now .dot::after{background:var(--cyan);animation:pulse 1.6s infinite}
+@keyframes pulse{50%{transform:scale(.55);opacity:.6}}
+.tlc{border:1px solid var(--line);border-radius:20px;padding:18px 22px;background:rgba(3,13,34,.78);backdrop-filter:blur(6px)}
+.tli.live .tlc{border-color:rgba(255,106,31,.55);background:linear-gradient(135deg,rgba(255,106,31,.14),rgba(3,13,34,.85) 60%)}
+.tli.next .tlc{background:rgba(3,13,34,.5);opacity:.72}
+.tlm{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+.tlm time{font:500 14px var(--mono);color:#bfe8ff}
+.badge{font:700 11px var(--sans);letter-spacing:.06em;text-transform:uppercase;padding:3px 9px;border-radius:999px;background:rgba(61,139,255,.18);color:#bfe8ff}
+.badge.live{background:var(--fire);color:#160600}.badge.next{background:rgba(255,255,255,.08);color:var(--dim)}.badge.now{background:rgba(92,200,255,.2);color:var(--cyan)}
+.tlc h3{font-size:clamp(19px,2vw,23px);margin-bottom:6px;letter-spacing:-.02em}
+.tlc p{color:#b8c7de;font-size:15.5px}
+.tlc a{display:inline-block;margin-top:8px;font-size:13.5px;font-weight:600;color:var(--cyan)}
+.tl-note{margin-top:22px;color:var(--dim);font-size:13.5px}
+</style>
+<section id="timeline" data-vox="faint"><div class="wrap">
+  <div class="head"><div><div class="eyebrow">Sui's quantum timeline</div><h2>It's not a meme.<br>It's shipping.</h2></div>
+  <p>Every step Sui has taken toward post-quantum security, with a source for each one. Faded items are on the roadmap but haven't shipped yet.</p></div>
+  <div class="tl" id="tl"></div>
+  <p class="tl-note" id="tl-note"></p>
 </div></section>
 
 <style>
