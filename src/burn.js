@@ -68,8 +68,7 @@ async function onConnected(silent) {
 }
 
 async function loadBalances() {
-  const sel = $("#token-select");
-  sel.innerHTML = `<option>Loading your tokens…</option>`;
+  setTokBtn(null, "Loading your tokens…");
   try {
     let cursor = null, all = [];
     do {
@@ -87,31 +86,62 @@ async function loadBalances() {
   renderTokens();
 }
 
-// ---------------- form ----------------
-function renderTokens() {
-  const sel = $("#token-select");
-  if (!state.account) { sel.innerHTML = `<option>Connect a wallet first</option>`; sel.disabled = true; $("#token-bal").textContent = ""; return; }
-  sel.disabled = false;
-  sel.innerHTML = state.balances.map((b, i) => `<option value="${i}">${esc(b.symbol)} — ${fromRaw(b.raw, b.decimals)}</option>`).join("") + `<option value="custom">Other token (paste coin type)…</option>`;
-  const keep = state.token ? state.balances.findIndex((b) => b.type === state.token.type) : -1;
-  sel.value = keep >= 0 ? keep : state.balances.length ? 0 : "custom";
+// ---------------- token picker (bottom sheet on phones, popover on desktop) ----------------
+const isType = (t) => /^0x[0-9a-fA-F]+::\w+::\w+$/.test(t.trim());
+const nice = (raw, d) => fromRaw(raw, d, raw >= 10n ** BigInt(d) * 1000n ? 0 : 2);
+function tokIcon(t) {
+  const letter = esc((t.symbol || "?").slice(0, 1));
+  return t.iconUrl && /^https?:|^data:image\//.test(t.iconUrl)
+    ? `<span class="ti"><img src="${esc(t.iconUrl)}" alt="" loading="lazy" onerror="this.replaceWith(document.createTextNode('${letter}'))"></span>`
+    : `<span class="ti">${letter}</span>`;
+}
+function setTokBtn(t, placeholder) {
+  const b = $("#token-btn");
+  b.disabled = !state.account;
+  b.innerHTML = t
+    ? `${tokIcon(t)}<span class="tn"><b>${esc(t.symbol)}</b><small>${esc(t.name || t.type.split("::").slice(1).join("::"))}</small></span><span class="tb">${nice(t.raw, t.decimals)}</span><i>▾</i>`
+    : `<span class="tn"><b class="muted">${esc(placeholder || "Choose a token")}</b></span><i>▾</i>`;
+}
+function renderList() {
+  const q = $("#tok-search").value.trim().toLowerCase();
+  const list = state.balances.filter((t) => !q || t.symbol.toLowerCase().includes(q) || (t.name || "").toLowerCase().includes(q) || t.type.includes(q));
+  let html = list.map((t) => `<button type="button" class="tok-row${state.token?.type === t.type ? " on" : ""}" data-type="${esc(t.type)}">${tokIcon(t)}<span class="tn"><b>${esc(t.symbol)}</b><small>${esc(t.name || "")}</small></span><span class="tb">${nice(t.raw, t.decimals)}</span></button>`).join("");
+  if (isType(q)) html = `<button type="button" class="tok-row custom" data-type="${esc($("#tok-search").value.trim())}"><span class="ti">+</span><span class="tn"><b>Use this coin type</b><small>${esc(short($("#tok-search").value.trim(), 10))}</small></span></button>` + html;
+  if (!html) html = `<p class="muted tok-empty">${state.balances.length ? "No match. Paste a full coin type (0x…::module::SYMBOL) to use any token." : "No tokens in this wallet yet."}</p>`;
+  $("#tok-list").innerHTML = html;
+}
+function openSheet() {
+  if (!state.account) return openWalletModal();
+  $("#tok-search").value = ""; renderList();
+  $("#tok-sheet").hidden = false; document.body.classList.add("sheet-open");
+  if (matchMedia("(pointer: fine)").matches) setTimeout(() => $("#tok-search").focus(), 50);
+}
+function closeSheet() { $("#tok-sheet").hidden = true; document.body.classList.remove("sheet-open"); }
+async function pickType(type) {
+  closeSheet();
+  type = normType(type);
+  let t = state.balances.find((b) => b.type === type);
+  if (!t) {
+    setTokBtn(null, "Checking token…");
+    const m = await coinMeta(client, type);
+    let raw = 0n;
+    try { raw = BigInt((await client.getBalance({ owner: state.account.address, coinType: type })).balance.balance); } catch {}
+    t = { type, raw, ...m };
+  }
+  state.token = t;
   onTokenChange();
 }
 
-async function onTokenChange() {
-  const v = $("#token-select").value;
-  $("#custom-type-wrap").hidden = v !== "custom";
-  if (v === "custom") {
-    const t = $("#custom-type").value.trim();
-    state.token = null;
-    if (/^0x[0-9a-fA-F]+::\w+::\w+$/.test(t)) {
-      const m = await coinMeta(client, t);
-      let raw = 0n;
-      try { raw = BigInt((await client.getBalance({ owner: state.account.address, coinType: t })).balance.balance); } catch {}
-      state.token = { type: normType(t), raw, ...m };
-    }
-  } else state.token = state.balances[+v] || null;
-  $("#token-bal").textContent = state.token ? `Balance ${fromRaw(state.token.raw, state.token.decimals)} ${state.token.symbol}` : "";
+function renderTokens() {
+  if (!state.account) { state.token = null; setTokBtn(null, "Connect a wallet first"); $("#token-bal").textContent = ""; $("#amount-unit").textContent = ""; renderPreview(); return; }
+  const keep = state.token && state.balances.find((b) => b.type === state.token.type);
+  state.token = keep || state.balances[0] || null;
+  onTokenChange();
+}
+
+function onTokenChange() {
+  setTokBtn(state.token, state.balances.length ? "Choose a token" : "No tokens found");
+  $("#token-bal").textContent = state.token ? `Balance ${nice(state.token.raw, state.token.decimals)}` : "";
   $("#amount-unit").textContent = state.token?.symbol || "";
   renderPreview();
 }
@@ -278,8 +308,11 @@ document.addEventListener("DOMContentLoaded", async () => {
   droplet = voxelDroplet($("#vox"));
   $$(".js-connect").forEach((b) => b.addEventListener("click", () => (state.account ? disconnect() : openWalletModal())));
   $("#wallet-close").onclick = () => $("#wallet-modal").close();
-  $("#token-select").onchange = onTokenChange;
-  $("#custom-type").oninput = () => { clearTimeout(window._ct); window._ct = setTimeout(onTokenChange, 400); };
+  $("#token-btn").onclick = openSheet;
+  $("#tok-search").oninput = renderList;
+  $("#tok-list").onclick = (e) => { const r = e.target.closest(".tok-row"); if (r) pickType(r.dataset.type); };
+  $$("[data-close-sheet]").forEach((el) => (el.onclick = closeSheet));
+  addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#tok-sheet").hidden) closeSheet(); });
   $("#amount").oninput = renderPreview;
   $("#max").onclick = () => {
     if (!state.token) return;
@@ -296,10 +329,11 @@ document.addEventListener("DOMContentLoaded", async () => {
   $("#vault-addr").href = CONFIG.EXPLORER_ACCOUNT + CONFIG.VAULT_ADDRESS;
   $("#fee-addr").href = CONFIG.EXPLORER_ACCOUNT + CONFIG.FEE_ADDRESS;
   renderWallet(); renderTokens(); setDays(30);
+  if (location.search.includes("qtest")) window.__q = { state, renderTokens, openSheet, renderWallet };
   setInterval(tick, 1000);
   setInterval(refreshLedger, 60_000);
   refreshLedger();
-  dancer({ href: "#ignite-sec", say: "Pick a token!" });
+  if (matchMedia("(min-width: 900px)").matches) dancer({ href: "#ignite-sec", say: "Pick a token!" });
   let name; try { name = localStorage.getItem("qsui-wallet"); } catch {}
   if (name) {
     const tryIt = () => { const w = walletList().find((x) => x.name === name); if (w && !state.account) connect(w, true); return !!w; };

@@ -115,6 +115,42 @@ section,header,footer{position:relative;z-index:2}
 .sched tr.due td:last-child{color:var(--fire)}
 .fine{font-size:14px;color:var(--dim);margin-top:14px}
 .fine a,.fine code{font-family:var(--mono);font-size:12.5px;color:var(--cyan);overflow-wrap:anywhere}
+
+.tok-btn{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:10px 16px;border:1px solid var(--line);border-radius:14px;background:rgba(2,10,28,.9);color:var(--ink);font:inherit;text-align:left;cursor:pointer;transition:border-color .2s}
+.tok-btn:hover:not(:disabled){border-color:var(--blue2)}.tok-btn:disabled{cursor:default;opacity:.8}
+.tok-btn i{font-style:normal;color:var(--dim);margin-left:4px}
+.ti{flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,#3d8bff,#1f5bff);font:700 16px var(--disp);color:#fff;overflow:hidden}
+.ti img{width:100%;height:100%;object-fit:cover}
+.tn{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.25}
+.tn b{font-size:17px;font-weight:700}.tn small{font-size:13px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tb{font:500 15px var(--mono);color:#dbe7fb;white-space:nowrap}
+.sheet{position:fixed;inset:0;z-index:120;display:flex;align-items:center;justify-content:center}
+.sheet[hidden]{display:none}
+.sheet-bg{position:absolute;inset:0;background:rgba(1,6,18,.72);backdrop-filter:blur(4px)}
+.sheet-card{position:relative;width:min(460px,94vw);max-height:min(640px,80vh);display:flex;flex-direction:column;background:#071330;border:1px solid var(--line);border-radius:24px;padding:18px;box-shadow:0 30px 80px rgba(0,0,0,.6);animation:sheetIn .25s ease-out}
+.sheet-grab{display:none}
+.sheet-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}.sheet-head b{font:700 20px var(--disp)}
+.sheet-x{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:none;color:#fff;font-size:20px;cursor:pointer}
+.sheet-search{margin-bottom:10px}
+#tok-list{overflow:auto;display:grid;gap:6px;padding-bottom:4px}
+.tok-row{display:flex;align-items:center;gap:12px;width:100%;min-height:62px;padding:10px 12px;border:1px solid transparent;border-radius:14px;background:rgba(255,255,255,.03);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.tok-row:hover,.tok-row:focus-visible{border-color:var(--blue2);background:rgba(61,139,255,.1)}
+.tok-row.on{border-color:var(--blue);background:rgba(31,91,255,.18)}
+.tok-row.custom .ti{background:var(--fire)}
+.tok-empty{padding:18px 6px}
+body.sheet-open{overflow:hidden}
+@keyframes sheetIn{from{opacity:0;transform:translateY(20px)}}
+@media (max-width:640px){
+  .sheet{align-items:flex-end}
+  .sheet-card{width:100%;max-height:78vh;border-radius:24px 24px 0 0;padding:10px 16px calc(16px + env(safe-area-inset-bottom));animation:sheetUp .28s cubic-bezier(.2,.9,.3,1)}
+  .sheet-grab{display:block;width:44px;height:5px;border-radius:9px;background:rgba(255,255,255,.25);margin:4px auto 12px}
+  .pb{padding:16px}.ph{padding:14px 16px}
+  .big input{font-size:24px}
+  .chips{display:grid;grid-template-columns:repeat(2,1fr)}.chip,.chip-inp{width:100%;justify-content:center}.chip-inp{grid-column:1/-1}.chip-inp input{flex:1;width:auto}
+  .big3 dd{font-size:18px}
+  .top{padding-top:110px}
+}
+@keyframes sheetUp{from{transform:translateY(100%)}}
 @media (max-width:900px){.vault{grid-template-columns:1fr}}
 @media (max-width:520px){.big3{grid-template-columns:1fr}}
 </style>
@@ -124,9 +160,8 @@ section,header,footer{position:relative;z-index:2}
       <div class="ph"><b>Start a burn</b><span class="fee">Fee · 100,000 QSUI</span></div>
       <div class="pb">
         <div class="lock-note"><span>Connect a Sui wallet to load your tokens.</span><button class="btn sm solid js-connect">Connect wallet</button></div>
-        <div class="field"><label for="token-select">Token <small id="token-bal"></small></label>
-          <div class="inp"><select id="token-select"></select></div>
-          <div id="custom-type-wrap" hidden style="margin-top:8px"><div class="inp"><input id="custom-type" placeholder="0x…::module::SYMBOL" spellcheck="false" aria-label="Coin type"></div></div>
+        <div class="field"><label for="token-btn">Token <small id="token-bal"></small></label>
+          <button type="button" id="token-btn" class="tok-btn" disabled></button>
         </div>
         <div class="field"><label for="amount">Amount to burn</label>
           <div class="inp big"><input id="amount" inputmode="decimal" placeholder="1,000,000" autocomplete="off"><span class="unit" id="amount-unit"></span><button id="max" type="button">MAX</button></div>
@@ -215,6 +250,15 @@ footer p{color:var(--dim);font-size:14px;max-width:900px}
   <div class="ph"><b>Connect a Sui wallet</b><button id="wallet-close" class="btn sm" aria-label="Close">×</button></div>
   <div id="wallet-list"></div>
 </dialog>
+<div id="tok-sheet" class="sheet" hidden>
+  <div class="sheet-bg" data-close-sheet></div>
+  <div class="sheet-card" role="dialog" aria-label="Choose a token">
+    <div class="sheet-grab"></div>
+    <div class="sheet-head"><b>Choose a token</b><button type="button" class="sheet-x" data-close-sheet aria-label="Close">×</button></div>
+    <div class="inp sheet-search"><input id="tok-search" placeholder="Search, or paste a coin type" autocomplete="off" spellcheck="false" aria-label="Search tokens"></div>
+    <div id="tok-list"></div>
+  </div>
+</div>
 <div id="toasts"></div>
 <style>
 .wallet-opt{display:flex;align-items:center;gap:14px;width:100%;min-height:56px;padding:10px 18px;background:none;border:0;border-bottom:1px solid var(--line);color:var(--ink);font:500 16px var(--sans);text-align:left;cursor:pointer}
