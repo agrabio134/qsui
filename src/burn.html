@@ -35,6 +35,13 @@ section,header,footer{position:relative;z-index:2}
 .btn.connected{background:transparent;color:var(--cyan);border-color:var(--cyan)}
 .btn.copied{border-color:var(--ok);color:var(--ok)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.bgv{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.bgv video{width:100%;height:100%;object-fit:cover;display:block}
+.bgv-dim{position:absolute;inset:0;background:#020b1e;opacity:.4;transition:opacity .15s linear}
+.bgv::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 40%,transparent 40%,rgba(2,11,30,.75) 100%)}
+.entering .bgv video{animation:bgIn 1.5s cubic-bezier(.2,.8,.2,1)}
+@keyframes bgIn{from{transform:scale(1.3);filter:brightness(2) saturate(1.6)}}
 </style>
 </head>
 <body>

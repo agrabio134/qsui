@@ -7,6 +7,7 @@ import { loadLedger, coinMeta, feeRawOf, feeSplit, dailySlices, scheduledBy, nor
 import { voxelDroplet } from "./voxels.js";
 import * as fx from "./effects.js";
 import { dancer } from "./dancer.js";
+import { bgVideo } from "./intro.js";
 import { $, $$, short, esc, toRaw, fromRaw, toast, fmtDate, wireCommon } from "./util.js";
 
 const client = new SuiGraphQLClient({ url: CONFIG.GRAPHQL_URL, network: CONFIG.NETWORK });
@@ -304,6 +305,7 @@ function tick() {
 
 // ---------------- boot ----------------
 document.addEventListener("DOMContentLoaded", async () => {
+  bgVideo({ fixedDim: 0.82 });
   wireCommon();
   droplet = voxelDroplet($("#vox"));
   $$(".js-connect").forEach((b) => b.addEventListener("click", () => (state.account ? disconnect() : openWalletModal())));

@@ -4,6 +4,7 @@ import * as fx from "./effects.js";
 import { voxelDroplet } from "./voxels.js";
 import { $, $$, wireCommon } from "./util.js";
 import { dancer } from "./dancer.js";
+import { intro, bgVideo } from "./intro.js";
 
 const EPISODES = [
   ["ep1", "Awakening", "The droplet charges up in the valley"],
@@ -73,11 +74,12 @@ function media() {
 }
 
 document.addEventListener("DOMContentLoaded", () => {
+  bgVideo();
   wireCommon();
   timeline();
   media();
   voxelDroplet($("#vox"));
-  fx.scramble($("#hero-title"), null, 900);
+  intro({ onEnter: () => fx.scramble($("#hero-title"), null, 900) });
   fx.reveals();
   dancer({ href: "/burn", say: "Burn with me 🔥", showAfter: "#story" });
 });
