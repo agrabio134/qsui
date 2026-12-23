@@ -16,6 +16,13 @@ export const CONFIG = {
   // Vault wallet: holds tokens until they are burned. The keeper bot holds its key.
   VAULT_ADDRESS: "0xa8572ed1e3d16aa7081cace33bffcbdf53b2331b01472deb5f401a6c8cb4dc5d",
 
+  // QSUI Forge (PFP & meme maker): one-time unlock of the premium pack, paid in QSUI and burned 100%.
+  // The last few base units (FORGE_TAG) mark the payment so the site can find it again on-chain.
+  FORGE_PRICE_QSUI: 25000n,
+  FORGE_TAG: 777n,
+  // $ONE payments: set the coin type and where ONE goes once the ONE team picks a burn or liquidity route.
+  ONE_TYPE: null,
+
   // Sui dead address — burned tokens go here and can never move again
   BURN_ADDRESS: "0x0",
 
@@ -36,5 +43,7 @@ export const CONFIG = {
 // Values in window.QSUI_CONFIG (set in the HTML) override the defaults above.
 if (typeof window !== "undefined" && window.QSUI_CONFIG) Object.assign(CONFIG, window.QSUI_CONFIG);
 CONFIG.FEE_QSUI = BigInt(CONFIG.FEE_QSUI);
+CONFIG.FORGE_PRICE_QSUI = BigInt(CONFIG.FORGE_PRICE_QSUI);
+CONFIG.FORGE_TAG = BigInt(CONFIG.FORGE_TAG);
 
 export const VAULT_READY = !/^0x0+$/.test(CONFIG.VAULT_ADDRESS);

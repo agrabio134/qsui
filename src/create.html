@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QSUI Forge — make your QSUI PFP or meme</title>
+<meta name="description" content="Make a QSUI PFP or meme: characters, accessories, backgrounds, art styles and templates. Premium pack paid in QSUI and burned 100%.">
+<meta property="og:title" content="QSUI Forge — PFP & meme maker">
+<meta property="og:description" content="Dress up the QSUI droplet, pick a style, share it on X. Premium items are paid in QSUI and burned.">
+<meta name="theme-color" content="#020b1e">
+<link rel="icon" href="{{FAV}}">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=IBM+Plex+Mono:wght@400;500&family=Anton&family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#020b1e;--ink:#f1f5ff;--dim:#9fb1cc;--line:rgba(255,255,255,.14);--blue:#1f5bff;--blue2:#3d8bff;--cyan:#5cc8ff;--fire:#ff6a1f;--gold:#ffc83d;--ok:#3ddc97;--err:#ff6b81;
+  --disp:"Outfit",system-ui,sans-serif;--sans:"DM Sans",system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,monospace}
+*{box-sizing:border-box;margin:0;padding:0;min-width:0}
+html{background:var(--bg);scroll-behavior:smooth}
+body{font:16px/1.55 var(--sans);color:var(--ink);background:radial-gradient(1100px 700px at 85% -5%,rgba(40,110,255,.28),transparent 60%),radial-gradient(900px 700px at -10% 40%,rgba(0,200,255,.12),transparent 60%),var(--bg);background-attachment:fixed;overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+.wrap{width:min(1320px,94vw);margin:0 auto}
+h1,h2,h3{font-family:var(--disp);font-weight:800;letter-spacing:-.035em;line-height:1.02}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;color:#bfe8ff;font-weight:500;font-size:14px;margin-bottom:14px;padding:6px 14px;border:1px solid rgba(92,200,255,.35);border-radius:999px;background:rgba(92,200,255,.08)}
+.eyebrow::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--cyan);box-shadow:0 0 10px var(--cyan)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 20px;border:1px solid var(--line);border-radius:999px;font:600 15px var(--sans);color:var(--ink);background:rgba(3,13,34,.6);cursor:pointer;transition:background .2s,border-color .2s,box-shadow .2s}
+.btn:hover{border-color:#fff}.btn:disabled{opacity:.45;cursor:default}
+.btn.solid{background:var(--blue);border-color:var(--blue);color:#fff}.btn.solid:hover{background:var(--blue2);box-shadow:0 0 28px rgba(31,91,255,.55)}
+.btn.fire{background:var(--fire);border-color:var(--fire);color:#160600}.btn.fire:hover{box-shadow:0 0 30px rgba(255,106,31,.6)}
+.btn.gold{background:linear-gradient(180deg,#ffe38a,#ffb21f);border-color:#ffc83d;color:#2a1600}
+.btn.sm{min-height:38px;padding:0 14px;font-size:14px}
+.btn.icon{width:42px;min-height:42px;padding:0;font-size:18px}
+.btn.connected{background:transparent;color:var(--cyan);border-color:var(--cyan)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.nav{position:sticky;top:0;z-index:50;background:rgba(2,11,30,.8);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.nav .wrap{display:flex;align-items:center;gap:22px;height:66px}
+.brand{display:flex;align-items:center;gap:10px;font:800 21px var(--disp)}
+.brand img{width:30px;height:30px;border-radius:50%;image-rendering:pixelated}
+.nav-links{display:flex;gap:22px;margin-left:auto;font-size:15px}.nav-links a{color:#d9e2f5}.nav-links a:hover,.nav-links a.on{color:#fff}
+.nav-links a.on{border-bottom:2px solid var(--cyan)}
+@media (max-width:760px){.nav-links{display:none}.nav .js-connect{margin-left:auto}}
+.ftop{padding:42px 0 26px}
+.ftop .wrap{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;flex-wrap:wrap}
+.ftop h1{font-size:clamp(38px,5.4vw,72px)}
+.ftop h1 span{background:linear-gradient(100deg,#fff 10%,#8fd8ff 55%,#3d7bff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.ftop p{max-width:520px;color:#c4d3ea;font-size:17px;margin-top:12px}
+.pro{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 14px 12px 18px;border:1px solid rgba(255,200,61,.45);border-radius:18px;background:linear-gradient(135deg,rgba(255,200,61,.14),rgba(3,13,34,.7));font-size:14.5px;color:#ffe9b0}
+.pro b{color:#fff}
+body.unlocked .pro{border-color:rgba(61,220,151,.5);background:linear-gradient(135deg,rgba(61,220,151,.14),rgba(3,13,34,.7));color:#c9f5df}
+</style>
+<nav class="nav"><div class="wrap">
+  <a class="brand" href="/"><img src="{{LOGO}}" alt="">QSUI</a>
+  <div class="nav-links"><a href="/">Home</a><a href="/burn">Burn Vault</a><a href="/create" class="on">Forge</a><a href="#community">Community</a></div>
+  <button class="btn sm solid js-connect">Connect wallet</button>
+</div></nav>
+
+<header class="ftop"><div class="wrap">
+  <div><div class="eyebrow">QSUI Forge</div><h1>Make your <span>QSUI</span><br>PFP or meme</h1>
+  <p>Dress up the droplet, pick a style, drop it on a background, and share it on X. Free to make. Premium items are paid in QSUI, and every QSUI is burned.</p></div>
+  <div class="pro"><span id="pro-state"></span><button class="btn sm gold" id="unlock-btn">Unlock premium</button></div>
+</div></header>
+
+<style>
+.forge{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:22px;align-items:start;padding-bottom:40px}
+.stage-col{position:sticky;top:82px}
+.tools{display:flex;gap:8px;align-items:center;margin-bottom:10px}
+.tools .sp{flex:1}
+.tools small{color:var(--dim);font-size:13px}
+#stage-wrap{width:100%;aspect-ratio:1;border-radius:24px;overflow:hidden;border:1px solid var(--line);background:repeating-conic-gradient(#0d1834 0 25%,#0a1329 0 50%) 0/28px 28px;box-shadow:0 40px 90px -40px rgba(31,91,255,.7);display:flex;align-items:center;justify-content:center;touch-action:none}
+#stage-wrap .canvas-container{border-radius:0}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.actions .btn{min-height:54px;font-size:16px}
+#selbar{margin-top:12px;border:1px solid var(--line);border-radius:18px;background:rgba(3,13,34,.85);padding:12px 14px;display:grid;gap:10px}
+#selbar[hidden],.panel-body[hidden],.selrow[hidden]{display:none}
+.selrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.selrow label{display:flex;align-items:center;gap:8px;flex:1;min-width:150px;font-size:13px;color:var(--dim)}
+.selrow input[type=range]{flex:1;accent-color:var(--cyan)}
+.selrow input[type=text]{flex:1;min-width:140px;min-height:40px;border-radius:12px;border:1px solid var(--line);background:#000;color:#fff;padding:0 12px;font:500 15px var(--sans)}
+.selrow select,.tx select{min-height:40px;border-radius:12px;border:1px solid var(--line);background:#0a1022;color:#fff;padding:0 10px;font:500 14px var(--sans)}
+.selrow input[type=color],.tx input[type=color]{width:42px;height:40px;border:1px solid var(--line);border-radius:12px;background:none;padding:3px}
+
+.panel{border:1px solid var(--line);border-radius:24px;background:rgba(3,13,34,.82);backdrop-filter:blur(10px);overflow:hidden}
+.tabs{display:flex;gap:6px;padding:10px;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:none;min-height:40px;padding:0 15px;border-radius:999px;border:1px solid transparent;background:none;color:var(--dim);font:600 14.5px var(--sans);cursor:pointer}
+.tab:hover{color:#fff}.tab.on{background:#fff;color:#04112e}
+.panel-body{padding:14px;display:grid;grid-template-columns:repeat(auto-fill,minmax(108px,1fr));gap:10px;max-height:min(640px,64vh);overflow:auto;align-content:start}
+.card{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 8px 10px;border:1px solid var(--line);border-radius:16px;background:rgba(255,255,255,.03);color:var(--ink);font:600 13px var(--sans);text-align:center;cursor:pointer;transition:border-color .15s,transform .15s,background .15s}
+.card:hover{border-color:var(--blue2);transform:translateY(-2px);background:rgba(61,139,255,.08)}
+.card.on{border-color:var(--cyan);background:rgba(92,200,255,.12)}
+.card img{width:100%;aspect-ratio:1;object-fit:contain}
+.card small{font-weight:400;color:var(--dim);font-size:11.5px}
+.tpl img{object-fit:cover;border-radius:10px}
+.tpl-pfp{display:grid;place-items:center;width:100%;aspect-ratio:1;border-radius:10px;background:radial-gradient(circle at 50% 40%,#1a4cff,#020815);font:800 26px var(--disp)}
+.sw{width:100%;aspect-ratio:1;border-radius:12px;border:1px solid rgba(255,255,255,.12);display:grid;place-items:center;font-size:28px}
+.sw.up{background:rgba(255,255,255,.05)}
+.bgc input[type=color]{width:100%;aspect-ratio:1;height:auto;border:0;border-radius:12px;background:none;cursor:pointer}
+.sty-normal{background:linear-gradient(135deg,#1f5bff,#5cc8ff)}
+.sty-pixel{background:conic-gradient(#1f5bff 0 25%,#5cc8ff 0 50%,#1f5bff 0 75%,#5cc8ff 0) 0/25% 25%}
+.sty-cartoon{background:linear-gradient(#1f5bff 0 33%,#5cc8ff 0 66%,#fff 0);outline:3px solid #000;outline-offset:-6px}
+.sty-comic{background:radial-gradient(circle,#1f5bff 35%,transparent 36%) 0 0/14px 14px,#fff8e6}
+.sty-glitch{background:linear-gradient(90deg,#ff2a5a 0 33%,#5cc8ff 0 66%,#1f5bff 0)}
+.sty-neon{background:radial-gradient(circle,#7af 0,#1f5bff 40%,#05040f 75%);box-shadow:inset 0 0 20px #5cc8ff}
+.sty-holo{background:linear-gradient(135deg,#ff7ad9,#7ad7ff,#b6ff9e,#ffe36a,#a78bff)}
+.lock{position:absolute;top:6px;right:6px;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:13px;background:linear-gradient(180deg,#ffe38a,#ffb21f);color:#2a1600;box-shadow:0 2px 10px rgba(255,178,31,.5)}
+body.unlocked .lock{display:none}
+.soon{border-style:dashed;opacity:.8}
+.soon-ic{display:grid;place-items:center;width:100%;aspect-ratio:1;border-radius:12px;background:rgba(255,255,255,.04);font:300 42px var(--disp);color:var(--cyan)}
+.tx{grid-column:1/-1;display:grid;gap:12px}
+.tx .row{display:flex;gap:8px;flex-wrap:wrap}
+.tx input[type=text]{flex:1;min-width:160px;min-height:46px;border-radius:14px;border:1px solid var(--line);background:#000;color:#fff;padding:0 14px;font:500 16px var(--sans)}
+.tx p{color:var(--dim);font-size:13.5px}
+.upl{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;border:1px dashed var(--line);border-radius:14px;color:var(--dim);cursor:pointer;font-size:14px}
+.upl:hover{border-color:var(--cyan);color:#fff}
+
+@media (max-width:900px){
+  .forge{grid-template-columns:1fr}
+  .stage-col{position:static}
+  .panel-body{grid-template-columns:repeat(auto-fill,minmax(92px,1fr));max-height:none}
+  .actions{position:sticky;bottom:0;z-index:30;margin:12px -3vw 0;padding:10px 3vw calc(10px + env(safe-area-inset-bottom));background:rgba(2,11,30,.92);backdrop-filter:blur(10px);border-top:1px solid var(--line)}
+}
+</style>
+<main class="wrap forge">
+  <div class="stage-col">
+    <div class="tools">
+      <button class="btn icon" id="undo" title="Undo" aria-label="Undo">↶</button>
+      <button class="btn icon" id="redo" title="Redo" aria-label="Redo">↷</button>
+      <button class="btn sm" id="clear">Clear items</button>
+      <span class="sp"></span><small>Drag, pinch the corners, tap to edit text</small>
+    </div>
+    <div id="stage-wrap"><canvas id="stage"></canvas></div>
+    <div id="selbar" hidden>
+      <div class="selrow">
+        <label>Size <input type="range" id="sel-size" min="5" max="400" value="100"></label>
+        <label>Rotate <input type="range" id="sel-rot" min="-180" max="180" value="0"></label>
+      </div>
+      <div class="selrow" id="sel-text-row" hidden>
+        <input type="text" id="sel-text" aria-label="Edit text">
+        <select id="sel-font" aria-label="Font"><option value="Anton">Meme</option><option value="Outfit">Clean</option><option value="Press Start 2P">Pixel</option></select>
+        <input type="color" id="sel-color" value="#ffffff" aria-label="Text colour">
+      </div>
+      <div class="selrow">
+        <button class="btn sm" id="sel-flip">Flip</button><button class="btn sm" id="sel-up">Forward</button><button class="btn sm" id="sel-down">Back</button>
+        <button class="btn sm" id="sel-dup">Duplicate</button><button class="btn sm" id="sel-del" style="color:#ff9aa8">Delete</button>
+      </div>
+    </div>
+    <div class="actions"><button class="btn solid js-download">Download PNG</button><button class="btn js-share">Share on 𝕏</button></div>
+  </div>
+
+  <div class="panel">
+    <div class="tabs" role="tablist">
+      <button class="tab" data-tab="templates">Templates</button><button class="tab" data-tab="characters">Characters</button>
+      <button class="tab" data-tab="accessories">Accessories</button><button class="tab" data-tab="backgrounds">Backgrounds</button>
+      <button class="tab" data-tab="text">Text</button><button class="tab" data-tab="styles">Art style</button>
+    </div>
+    <div class="panel-body" id="p-templates"></div>
+    <div class="panel-body" id="p-characters" hidden></div>
+    <div class="panel-body" id="p-accessories" hidden></div>
+    <div class="panel-body" id="p-backgrounds" hidden></div>
+    <div class="panel-body" id="p-text" hidden>
+      <div class="tx">
+        <div class="row"><button class="btn" id="add-top">+ Top text</button><button class="btn" id="add-bottom">+ Bottom text</button></div>
+        <div class="row"><input type="text" id="new-text" placeholder="SUI IS QUANTUM" maxlength="80"><select id="new-font" aria-label="Font"><option value="Anton">Meme</option><option value="Outfit">Clean</option><option value="Press Start 2P">Pixel</option></select><button class="btn solid" id="add-text">Add</button></div>
+        <p>Tap a text on the picture to change its words, font and colour. Double-tap to type right on the canvas.</p>
+      </div>
+      <label class="upl">⇪ Add your own image (sticker, logo, character)<input type="file" accept="image/*" id="char-upload" hidden></label>
+    </div>
+    <div class="panel-body" id="p-styles" hidden></div>
+  </div>
+</main>
+
+<style>
+.flow{padding:70px 0 30px}
+.flow h2,.comm h2{font-size:clamp(32px,4.4vw,56px);max-width:820px;margin-bottom:16px}
+.flow>.wrap>p,.comm>.wrap>p{color:#c4d3ea;max-width:720px;font-size:17px}
+.fgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:34px}
+.fcard{border:1px solid var(--line);border-radius:22px;padding:26px;background:rgba(3,13,34,.78)}
+.fcard b{display:block;font:800 34px var(--disp);margin-bottom:10px}
+.fcard h3{font-size:21px;margin-bottom:8px}.fcard p{color:var(--dim);font-size:15px}
+.fcard.q b{color:#ff8a3d}.fcard.o b{color:var(--cyan)}.fcard.c b{color:var(--gold)}
+.loop{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:26px;padding:18px;border:1px dashed var(--line);border-radius:22px;font-weight:600;font-size:15px}
+.loop span{padding:8px 14px;border-radius:999px;background:rgba(61,139,255,.15)}.loop i{font-style:normal;color:var(--cyan)}
+.comm{padding:60px 0 90px}
+.cgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:34px}
+.ccard{border:1px solid var(--line);border-radius:22px;padding:26px;background:rgba(3,13,34,.78);display:flex;flex-direction:column;gap:10px}
+.ccard h3{font-size:22px}.ccard p{color:var(--dim);font-size:15px;flex:1}
+.ccard .btn{align-self:flex-start}
+.soonbadge{align-self:flex-start;font:700 11px var(--sans);letter-spacing:.06em;text-transform:uppercase;padding:4px 10px;border-radius:999px;background:rgba(255,200,61,.18);color:var(--gold)}
+@media (max-width:900px){.fgrid,.cgrid{grid-template-columns:1fr}}
+footer{padding:40px 0 70px;border-top:1px solid var(--line);color:var(--dim);font-size:13.5px}
+</style>
+<section class="flow"><div class="wrap">
+  <div class="eyebrow">The flywheel</div>
+  <h2>People pay to create something they enjoy, and the tokens burn</h2>
+  <p>Making memes is free. The premium pack unlocks the rare items, the Holo styles and watermark-free exports, and it is paid in QSUI that goes straight to the burn address.</p>
+  <div class="fgrid">
+    <div class="fcard q"><b>100% burned</b><h3>Pay in $QSUI</h3><p>The premium pack costs <span class="price">25,000</span> QSUI, once per wallet. Every QSUI of it is sent to 0x0 in the same transaction, so it's gone for good.</p></div>
+    <div class="fcard o"><b>$ONE</b><h3>Pay in $ONE, soon</h3><p>ONE payments will support whatever burn or liquidity route the ONE ecosystem picks. They switch on as soon as it's set.</p></div>
+    <div class="fcard c"><b>Collabs</b><h3>Exclusive drops</h3><p>Partner projects can launch limited accessories and characters for special events.</p></div>
+  </div>
+  <div class="loop"><span>Create a meme</span><i>→</i><span>Unlock premium in QSUI</span><i>→</i><span>QSUI burned</span><i>→</i><span>Share on 𝕏</span><i>→</i><span>More people find QSUI</span><i>↺</i></div>
+</div></section>
+
+<section class="comm" id="community"><div class="wrap">
+  <div class="eyebrow">Community</div>
+  <h2>A shared creative tool for the whole ONE ecosystem</h2>
+  <p>Forge isn't only for QSUI. Any ONE ecosystem project can add its own characters and accessories, so every mascot ends up in the same meme kit.</p>
+  <div class="cgrid">
+    <div class="ccard"><h3>Bring your mascot</h3><p>Send a transparent PNG or SVG of your character or accessory, plus your project's X handle. We add it to Forge with credit to your project.</p><a class="btn solid" href="https://x.com/QsuiOne" target="_blank" rel="noopener">DM @QsuiOne</a></div>
+    <div class="ccard"><span class="soonbadge">Coming soon</span><h3>Meme contests</h3><p>Post your creation on X with <b>#QSUIForge</b>. The best ones get featured right here on the site.</p><a class="btn" href="https://x.com/intent/post?text=Made%20with%20QSUI%20Forge%20%F0%9F%92%A7%20qsui.space%2Fcreate%20%23QSUIForge%20%40QsuiOne" target="_blank" rel="noopener">Post with #QSUIForge</a></div>
+    <div class="ccard"><span class="soonbadge">Coming soon</span><h3>Limited editions</h3><p>Event-only accessories for milestones, holidays and big Sui moments like the next post-quantum upgrade.</p><a class="btn" href="/#timeline">See the quantum timeline</a></div>
+  </div>
+</div></section>
+
+<footer><div class="wrap">QSUI Forge is part of qsui.space. $QSUI is a community memecoin, not affiliated with Sui Foundation or Mysten Labs. Premium payments are burned and can't be refunded. Only upload images you have the right to use.</div></footer>
+
+<dialog id="unlock-modal" class="umodal">
+  <button class="umx" id="unlock-close" aria-label="Close">×</button>
+  <div class="uhead"><span class="ustar">★</span><h3>Unlock the premium pack</h3></div>
+  <ul><li>Crown, halo, laser eyes, iced-out chain and laser-eyed QSUI</li><li>Holo foil background and Holo 3D style</li><li>Exports without the qsui.space watermark</li><li>Every future premium drop for this wallet</li></ul>
+  <div class="uprice"><b><span class="price">25,000</span> QSUI</b><span>One time, per wallet. 100% burned to 0x0.</span></div>
+  <button class="btn fire" id="pay-btn" style="width:100%;min-height:54px">Burn &amp; unlock</button>
+  <p class="unote">The burn is a public Sui transaction. Premium stays unlocked for this wallet on any device.</p>
+</dialog>
+<style>
+dialog::backdrop{background:rgba(1,6,18,.78);backdrop-filter:blur(4px)}
+.umodal,.wmodal{margin:auto;width:min(440px,92vw);border:1px solid var(--line);border-radius:24px;background:#071330;color:var(--ink);padding:24px}
+.umx,.wm-x{position:absolute;top:14px;right:14px;width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:none;color:#fff;font-size:20px;cursor:pointer}
+.uhead{display:flex;align-items:center;gap:12px;margin-bottom:16px}.uhead h3{font-size:24px}
+.ustar{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:linear-gradient(180deg,#ffe38a,#ffb21f);color:#2a1600;font-size:20px}
+.umodal ul{list-style:none;display:grid;gap:8px;margin-bottom:18px}.umodal li{padding-left:24px;position:relative;color:#d6e2f5;font-size:15px}.umodal li::before{content:"✓";position:absolute;left:0;color:var(--ok)}
+.uprice{display:flex;flex-direction:column;padding:14px 16px;border-radius:16px;background:rgba(255,106,31,.12);border:1px solid rgba(255,106,31,.4);margin-bottom:14px}
+.uprice b,.uprice b span{font:800 28px var(--disp);color:#ffb38a}.uprice span{font-size:13.5px;color:var(--dim)}
+.unote{font-size:12.5px;color:var(--dim);margin-top:10px;text-align:center}
+.wm-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;padding-right:40px}.wm-head b{font:700 20px var(--disp)}
+.wm-opt{display:flex;align-items:center;gap:14px;width:100%;min-height:56px;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:none;color:#fff;font:600 16px var(--sans);cursor:pointer;margin-bottom:8px}
+.wm-opt:hover{border-color:var(--blue2)}.wm-opt img{width:30px;height:30px}.wm-opt span{flex:1;text-align:left}.wm-opt i{font-style:normal;color:var(--cyan)}
+.wm-none{color:var(--dim)}.wm-none a{color:var(--cyan)}
+#toasts{position:fixed;left:16px;bottom:90px;z-index:90;display:grid;gap:10px;max-width:min(420px,90vw)}
+.toast{background:#070d1c;border:1px solid var(--line);border-left:3px solid var(--cyan);border-radius:12px;padding:14px 16px;font-size:14px;animation:tIn .35s both;transition:opacity .4s,transform .4s}
+.toast a{color:var(--cyan)}.toast.ok{border-left-color:var(--ok)}.toast.err{border-left-color:var(--err)}
+.toast.out{opacity:0;transform:translateX(-30px)}
+@keyframes tIn{from{opacity:0;transform:translateY(14px)}}
+</style>
+<div id="toasts"></div>
+<!--APP-->
+</body>
+</html>
