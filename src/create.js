@@ -4,7 +4,7 @@ import { SuiGraphQLClient } from "@mysten/sui/graphql";
 import { Transaction, coinWithBalance } from "@mysten/sui/transactions";
 import { CONFIG } from "./config.js";
 import { coinMeta, normAddr, normType } from "./ledger.js";
-import { CHARACTERS, SOON, ACCESSORIES, BACKGROUNDS, STYLES, TEMPLATES } from "./forge-assets.js";
+import { CHARACTERS, LIMITED, limitedLive, ACCESSORIES, BACKGROUNDS, STYLES, TEMPLATES } from "./forge-assets.js";
 import { wallet, chooseWallet, disconnect, autoReconnect, onWallet, signAndExecute } from "./wallet.js";
 import { $, $$, esc, short, toast, fromRaw, wireCommon } from "./util.js";
 
@@ -320,9 +320,10 @@ async function payUnlock(k) {
 const lock = (p) => (p ? `<span class="lock" title="Premium">★</span>` : "");
 function renderPanels() {
   $("#p-templates").innerHTML = TEMPLATES.map((t) => `<button class="card tpl" data-tpl="${t.id}">${t.pfp ? `<span class="tpl-pfp">PFP</span>` : `<img src="${t.bg}" alt="" loading="lazy">`}<span>${esc(t.name)}</span></button>`).join("");
-  $("#p-characters").innerHTML = CHARACTERS.map((c) => `<button class="card thumb" data-char="${c.id}"><img src="${c.src}" alt="" loading="lazy" ${c.pixel ? 'style="image-rendering:pixelated"' : ""}>${lock(c.premium)}<span>${esc(c.name)}</span></button>`).join("") +
-    SOON.map((s) => `<a class="card thumb soon" href="#community"><span class="soon-ic">+</span><span>${esc(s.name)}</span><small>${esc(s.note)}</small></a>`).join("");
-  $("#p-accessories").innerHTML = ACCESSORIES.map((a) => `<button class="card thumb" data-acc="${a.id}"><img src="${a.src}" alt="" loading="lazy">${lock(a.premium)}<span>${esc(a.name)}</span></button>`).join("");
+  $("#p-characters").innerHTML = CHARACTERS.map((c) => `<button class="card thumb" data-char="${c.id}"><img src="${c.src}" alt="" loading="lazy" ${c.pixel ? 'style="image-rendering:pixelated"' : ""}>${lock(c.premium)}${c.tag ? `<span class="ctag">${c.tag}</span>` : ""}<span>${esc(c.name)}</span></button>`).join("") +
+    `<label class="card thumb soon"><span class="soon-ic">+</span><span>Your mascot</span><small>Upload any PNG</small><input type="file" accept="image/*" class="char-up" hidden></label>`;
+  const lim = limitedLive() ? `<div class="limhead">❄ Q-mas limited edition · until 6 Jan</div>` + LIMITED.map((a) => `<button class="card thumb lim" data-acc="${a.id}"><img src="${a.src}" alt="" loading="lazy"><span class="ltag">LIMITED</span><span>${esc(a.name)}</span></button>`).join("") + `<div class="limhead">All accessories</div>` : "";
+  $("#p-accessories").innerHTML = lim + ACCESSORIES.map((a) => `<button class="card thumb" data-acc="${a.id}"><img src="${a.src}" alt="" loading="lazy">${lock(a.premium)}<span>${esc(a.name)}</span></button>`).join("");
   $("#p-backgrounds").innerHTML = BACKGROUNDS.map((b) => `<button class="card thumb bgc" data-bg="${b.id}"><span class="sw" style="${swatch(b)}"></span>${lock(b.premium)}<span>${esc(b.name)}</span></button>`).join("") +
     `<label class="card thumb bgc"><span class="sw up">⇪</span><span>Upload photo</span><input type="file" accept="image/*" id="bg-upload" hidden></label>` +
     `<label class="card thumb bgc"><input type="color" id="bg-color" value="${st.bgColor}"><span>Pick colour</span></label>`;
@@ -369,13 +370,13 @@ function wire() {
     if (!t) return;
     if (t.dataset.tpl) applyTemplate(TEMPLATES.find((x) => x.id === t.dataset.tpl));
     else if (t.dataset.char) addImage(CHARACTERS.find((x) => x.id === t.dataset.char));
-    else if (t.dataset.acc) addImage(ACCESSORIES.find((x) => x.id === t.dataset.acc));
+    else if (t.dataset.acc) addImage([...ACCESSORIES, ...LIMITED].find((x) => x.id === t.dataset.acc));
     else if (t.dataset.bg) setBackground(t.dataset.bg);
     else if (t.dataset.style) setStyle(t.dataset.style);
   });
   document.addEventListener("change", (e) => {
     if (e.target.id === "bg-upload" && e.target.files[0]) uploadBackground(e.target.files[0]);
-    if (e.target.id === "char-upload" && e.target.files[0]) toDataURL(URL.createObjectURL(e.target.files[0])).then((src) => addImage({ id: "upload", src, w: 0.5 }));
+    if ((e.target.id === "char-upload" || e.target.classList.contains("char-up")) && e.target.files[0]) toDataURL(URL.createObjectURL(e.target.files[0])).then((src) => addImage({ id: "upload", src, w: 0.5 }));
   });
   document.addEventListener("input", (e) => {
     if (e.target.id === "bg-color") { st.bgColor = e.target.value; setBackground("plain", { record: false }); }
@@ -421,7 +422,15 @@ function wire() {
   });
 }
 
+async function loadFeatured() {
+  try {
+    const list = await (await fetch("/forge/featured.json", { cache: "no-cache" })).json();
+    $("#featured-grid").innerHTML = list.map((f) => `<figure class="feat"><img src="${esc(f.img)}" alt="${esc(f.title || "")}" loading="lazy"><figcaption><b>${esc(f.title || "")}</b><span>${f.url ? `<a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.by)}</a>` : esc(f.by)}</span></figcaption></figure>`).join("");
+  } catch {}
+}
+
 document.addEventListener("DOMContentLoaded", async () => {
+  loadFeatured();
   wire(); renderPanels(); setTab("templates"); setUnlocked(false); fit();
   try { await Promise.all(["Anton", "Outfit", "Press Start 2P"].map((f) => document.fonts.load(`40px "${f}"`))); } catch {}
   await applyTemplate(TEMPLATES.find((t) => t.pfp));

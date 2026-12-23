@@ -189,6 +189,17 @@ body.unlocked .lock{display:none}
 .ccard{border:1px solid var(--line);border-radius:22px;padding:26px;background:rgba(3,13,34,.78);display:flex;flex-direction:column;gap:10px}
 .ccard h3{font-size:22px}.ccard p{color:var(--dim);font-size:15px;flex:1}
 .ccard .btn{align-self:flex-start}
+.soonbadge.live{background:rgba(61,220,151,.16);color:#7ff0bf}
+.row2{display:flex;gap:8px;flex-wrap:wrap}
+.feathead{display:flex;justify-content:space-between;align-items:baseline;margin:44px 0 14px}.feathead h3{font-size:26px}.feathead a{color:var(--cyan);font-size:15px}
+.featgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.feat{border:1px solid var(--line);border-radius:18px;overflow:hidden;background:rgba(3,13,34,.78)}.feat img{width:100%;aspect-ratio:1;object-fit:cover;display:block}
+.feat figcaption{display:flex;justify-content:space-between;gap:8px;padding:10px 12px;font-size:13.5px}.feat figcaption span{color:var(--dim)}.feat a{color:var(--cyan)}
+@media (max-width:900px){.featgrid{grid-template-columns:1fr 1fr}}
+.limhead{grid-column:1/-1;font:700 13px var(--sans);color:#bfe8ff;margin-top:2px}
+.lim{border-color:rgba(255,255,255,.3);background:linear-gradient(160deg,rgba(227,38,47,.16),rgba(13,107,58,.16))}
+.ltag,.ctag{position:absolute;top:6px;left:6px;font:800 9.5px var(--sans);letter-spacing:.06em;padding:3px 7px;border-radius:999px;background:#e3262f;color:#fff}
+.ctag{background:#fff;color:#1f5bff}
 .soonbadge{align-self:flex-start;font:700 11px var(--sans);letter-spacing:.06em;text-transform:uppercase;padding:4px 10px;border-radius:999px;background:rgba(255,200,61,.18);color:var(--gold)}
 @media (max-width:900px){.fgrid,.cgrid{grid-template-columns:1fr}}
 footer{padding:40px 0 70px;border-top:1px solid var(--line);color:var(--dim);font-size:13.5px}
@@ -208,12 +219,14 @@ footer{padding:40px 0 70px;border-top:1px solid var(--line);color:var(--dim);fon
 <section class="comm" id="community"><div class="wrap">
   <div class="eyebrow">Community</div>
   <h2>A shared creative tool for the whole ONE ecosystem</h2>
-  <p>Forge isn't only for QSUI. Any ONE ecosystem project can add its own characters and accessories, so every mascot ends up in the same meme kit.</p>
+  <p>Forge isn't only for QSUI. ONE is already in, and any ONE ecosystem project can add its own characters and accessories, so every mascot ends up in the same meme kit.</p>
   <div class="cgrid">
     <div class="ccard"><h3>Bring your mascot</h3><p>Send a transparent PNG or SVG of your character or accessory, plus your project's X handle. We add it to Forge with credit to your project.</p><a class="btn solid" href="https://x.com/QsuiOne" target="_blank" rel="noopener">DM @QsuiOne</a></div>
-    <div class="ccard"><span class="soonbadge">Coming soon</span><h3>Meme contests</h3><p>Post your creation on X with <b>#QSUIForge</b>. The best ones get featured right here on the site.</p><a class="btn" href="https://x.com/intent/post?text=Made%20with%20QSUI%20Forge%20%F0%9F%92%A7%20qsui.space%2Fcreate%20%23QSUIForge%20%40QsuiOne" target="_blank" rel="noopener">Post with #QSUIForge</a></div>
-    <div class="ccard"><span class="soonbadge">Coming soon</span><h3>Limited editions</h3><p>Event-only accessories for milestones, holidays and big Sui moments like the next post-quantum upgrade.</p><a class="btn" href="/#timeline">See the quantum timeline</a></div>
+    <div class="ccard"><span class="soonbadge live">Live now</span><h3>Meme contest</h3><p>Post your creation on X with <b>#QSUIForge</b> and tag <b>@QsuiOne</b>. The best ones get picked and featured on this page.</p><div class="row2"><a class="btn solid" href="https://x.com/intent/post?text=Made%20with%20QSUI%20Forge%20%F0%9F%92%A7%20qsui.space%2Fcreate%20%23QSUIForge%20%40QsuiOne" target="_blank" rel="noopener">Enter</a><a class="btn" href="https://x.com/search?q=%23QSUIForge&f=live" target="_blank" rel="noopener">See entries</a></div></div>
+    <div class="ccard"><span class="soonbadge live">Live until 6 Jan</span><h3>Q-mas limited edition</h3><p>Santa hat, snowflakes, Q gift, candy cane and a Merry Q-mas banner. Free for everyone, and gone after 6 January.</p><button class="btn" onclick="document.querySelector('[data-tab=accessories]').click();document.getElementById('stage-wrap').scrollIntoView({behavior:'smooth',block:'center'})">Use the Q-mas pack</button></div>
   </div>
+  <div class="feathead"><h3>Featured creations</h3><a href="https://x.com/search?q=%23QSUIForge&f=live" target="_blank" rel="noopener">More on 𝕏 →</a></div>
+  <div class="featgrid" id="featured-grid"></div>
 </div></section>
 
 <footer><div class="wrap">QSUI Forge is part of qsui.space. $QSUI is a community memecoin, not affiliated with Sui Foundation or Mysten Labs. Premium payments are burned and can't be refunded. Only upload images you have the right to use.</div></footer>

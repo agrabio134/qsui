@@ -78,6 +78,25 @@ const A = {
 
 // ---------- catalogue ----------
 // premium: unlocked with the one-time QSUI burn (see CONFIG.FORGE_PRICE_QSUI)
+
+// ---------- ONE: an original "number one" character (fan-made, swap in official art when the ONE team sends it) ----------
+const oneDefs = `<linearGradient id="og" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#dfe9ff"/><stop offset="1" stop-color="#9db8ff"/></linearGradient>`;
+const ONE_BODY = "M150 70Q150 40 182 34L250 20Q290 14 290 54V410H350Q376 410 376 438V468Q376 494 350 494H110Q84 494 84 468V438Q84 410 110 410H170V150L118 162Q86 168 82 138L80 118Q78 92 104 84Z";
+function oneChar(face, arm) {
+  const eyes = {
+    happy: `<path d="M178 230Q196 208 214 230M238 230Q256 208 274 230" stroke="#071a52" stroke-width="12" fill="none" stroke-linecap="round"/><path d="M190 290Q226 330 262 290" stroke="#071a52" stroke-width="11" fill="#ff6b81" stroke-linejoin="round"/>`,
+    hype: `<circle cx="196" cy="226" r="20" fill="#fff" stroke="#071a52" stroke-width="8"/><circle cx="256" cy="226" r="20" fill="#fff" stroke="#071a52" stroke-width="8"/><circle cx="200" cy="228" r="9" fill="#071a52"/><circle cx="252" cy="228" r="9" fill="#071a52"/><path d="M184 282Q226 344 268 282Z" fill="#071a52"/><path d="M200 300Q226 320 252 300" fill="#ff6b81"/>`,
+    smug: `<path d="M176 226H214M238 226H276" stroke="#071a52" stroke-width="12" stroke-linecap="round"/><circle cx="204" cy="232" r="7" fill="#071a52"/><circle cx="266" cy="232" r="7" fill="#071a52"/><path d="M196 296Q236 306 262 284" stroke="#071a52" stroke-width="10" fill="none" stroke-linecap="round"/>`,
+  }[face];
+  const armSvg = arm
+    ? `<path d="M286 300Q340 300 352 250" stroke="#071a52" stroke-width="30" fill="none" stroke-linecap="round"/><path d="M286 300Q340 300 352 250" stroke="#e8efff" stroke-width="16" fill="none" stroke-linecap="round"/>
+       <rect x="330" y="150" width="34" height="92" rx="17" fill="#e8efff" stroke="#071a52" stroke-width="9"/><rect x="318" y="226" width="62" height="54" rx="22" fill="#e8efff" stroke="#071a52" stroke-width="9"/>`
+    : "";
+  return svg(420, 520, `${armSvg}<path d="${ONE_BODY}" fill="url(#og)" stroke="#071a52" stroke-width="11" stroke-linejoin="round"/>
+    <path d="M186 60L264 46" stroke="#fff" stroke-width="12" stroke-linecap="round" opacity=".9"/><ellipse cx="190" cy="268" rx="0" ry="0"/>${eyes}
+    <circle cx="176" cy="268" r="11" fill="#ff9ab0" opacity=".6"/><circle cx="282" cy="268" r="11" fill="#ff9ab0" opacity=".6"/>`, oneDefs);
+}
+
 export const CHARACTERS = [
   { id: "qsui-angry", name: "QSUI", src: svgUrl(qsuiFace("angry")), w: 0.5 },
   { id: "qsui-happy", name: "QSUI happy", src: svgUrl(qsuiFace("happy")), w: 0.5 },
@@ -88,11 +107,32 @@ export const CHARACTERS = [
   { id: "qsui-dance-2", name: "Dance 2", src: "/forge/qsui-dance-2.webp", w: 0.62, y: 0.58 },
   { id: "qsui-dance-3", name: "Dance 3", src: "/forge/qsui-dance-3.webp", w: 0.62, y: 0.58 },
   { id: "qsui-pixel", name: "Pixel QSUI", src: "/forge/qsui-pixel.png", w: 0.5, pixel: true },
+  { id: "one-happy", name: "ONE", src: svgUrl(oneChar("happy")), w: 0.42, tag: "ONE" },
+  { id: "one-hype", name: "ONE #1", src: svgUrl(oneChar("hype", true)), w: 0.46, tag: "ONE" },
+  { id: "one-smug", name: "ONE smug", src: svgUrl(oneChar("smug")), w: 0.42, tag: "ONE" },
 ];
-export const SOON = [
-  { name: "ONE", note: "ONE mascot coming soon" },
-  { name: "Your project", note: "Bring your mascot to Forge" },
-];
+// ---------- limited edition: Q-mas pack, live until LIMITED_UNTIL ----------
+export const LIMITED_UNTIL = Date.UTC(2027, 0, 7); // 7 Jan 2027
+export const limitedLive = () => Date.now() < LIMITED_UNTIL;
+const X = {
+  santa: svg(460, 380, `<path d="M40 300Q120 60 300 50Q400 46 420 150L380 170Q350 110 300 120Q220 140 230 300Z" fill="#e3262f" stroke="#5c0a0e" stroke-width="10" stroke-linejoin="round"/>
+    <rect x="20" y="282" width="300" height="72" rx="36" fill="#fff" stroke="#c9d6ea" stroke-width="8"/><circle cx="410" cy="190" r="40" fill="#fff" stroke="#c9d6ea" stroke-width="8"/>`),
+  snow: svg(500, 500, `<g stroke="#ffffff" stroke-width="9" stroke-linecap="round">${[[120, 120, 60], [360, 170, 44], [200, 340, 50], [400, 390, 30], [70, 420, 26]].map(([x, y, r]) =>
+    [0, 60, 120].map((a) => `<line x1="${x - r}" y1="${y}" x2="${x + r}" y2="${y}" transform="rotate(${a} ${x} ${y})"/>`).join("")).join("")}</g>`),
+  gift: svg(400, 420, `<rect x="40" y="170" width="320" height="230" rx="14" fill="#1f5bff" stroke="#071a52" stroke-width="10"/><rect x="20" y="120" width="360" height="70" rx="12" fill="#2f6bff" stroke="#071a52" stroke-width="10"/>
+    <rect x="175" y="120" width="50" height="280" fill="#ffd24d" stroke="#071a52" stroke-width="8"/><path d="M200 120Q120 20 100 80Q90 120 200 120Q310 120 300 80Q280 20 200 120Z" fill="#ffd24d" stroke="#071a52" stroke-width="9"/>
+    <text x="200" y="320" font-family="Arial Black,Arial" font-weight="900" font-size="64" text-anchor="middle" fill="#fff" opacity=".9">Q</text>`),
+  cane: svg(220, 460, `<path d="M150 440V150Q150 60 100 60Q50 60 50 120" fill="none" stroke="#071a52" stroke-width="58" stroke-linecap="round"/><path d="M150 440V150Q150 60 100 60Q50 60 50 120" fill="none" stroke="#fff" stroke-width="40" stroke-linecap="round"/>
+    <path d="M150 440V150Q150 60 100 60Q50 60 50 120" fill="none" stroke="#e3262f" stroke-width="40" stroke-dasharray="22 26"/>`),
+  qmas: svg(760, 220, `<rect x="10" y="20" width="740" height="180" rx="90" fill="#0d6b3a" stroke="#04210f" stroke-width="10"/><text x="380" y="140" font-family="Arial Black,Arial" font-weight="900" font-size="88" text-anchor="middle" fill="#fff">MERRY Q-MAS</text>`),
+};
+export const LIMITED = [
+  { id: "santa", name: "Santa hat", svg: X.santa, w: 0.44, y: 0.3, limited: true },
+  { id: "snow", name: "Snowflakes", svg: X.snow, w: 0.9, y: 0.26, limited: true },
+  { id: "gift", name: "Q gift", svg: X.gift, w: 0.24, x: 0.2, y: 0.8, limited: true },
+  { id: "cane", name: "Candy cane", svg: X.cane, w: 0.14, x: 0.82, y: 0.7, limited: true },
+  { id: "qmas", name: "Merry Q-mas", svg: X.qmas, w: 0.66, y: 0.12, limited: true },
+].map((a) => ({ ...a, src: svgUrl(a.svg) }));
 export const ACCESSORIES = [
   { id: "shades", name: "Shades", svg: A.shades, w: 0.4, y: 0.52 },
   { id: "pixel", name: "Deal with it", svg: A.pixel, w: 0.42, y: 0.52 },
