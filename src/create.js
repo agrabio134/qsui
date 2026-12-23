@@ -263,26 +263,29 @@ async function share() {
 
 // ---------------- premium unlock (QSUI, burned 100%) ----------------
 const unlockKey = (a) => "qsui-forge-unlocked:" + normAddr(a);
-async function priceRaw() { const m = await coinMeta(client, QSUI); return CONFIG.FORGE_PRICE_QSUI * 10n ** BigInt(m.decimals) + CONFIG.FORGE_TAG; }
+// Ways to pay for premium: QSUI is always burned; ONE goes to FORGE_ONE_DEST (0x0 by default = burned).
+const PAY = { qsui: { type: QSUI, price: () => CONFIG.FORGE_PRICE_QSUI, dest: CONFIG.BURN_ADDRESS, sym: "QSUI" } };
+if (CONFIG.ONE_TYPE) PAY.one = { type: normType(CONFIG.ONE_TYPE), price: () => CONFIG.FORGE_PRICE_ONE, dest: CONFIG.FORGE_ONE_DEST || CONFIG.BURN_ADDRESS, sym: "ONE" };
+async function priceRaw(k) { const p = PAY[k], m = await coinMeta(client, p.type); return p.price() * 10n ** BigInt(m.decimals) + CONFIG.FORGE_TAG; }
+async function paidVia(a, k) {
+  const p = PAY[k], want = await priceRaw(k), dest = normAddr(p.dest);
+  let after = null;
+  for (let i = 0; i < 20; i++) {
+    const page = await client.listTransactions({ filter: { sender: a, affectedAddress: p.dest }, after, limit: 50, include: { balanceChanges: true } });
+    for (const r of page.transactions) {
+      if (r.Transaction && (r.Transaction.balanceChanges || []).some((c) => normAddr(c.address) === dest && normType(c.coinType) === p.type && BigInt(c.amount) === want)) return true;
+    }
+    if (!page.hasNextPage) return false; after = page.endCursor;
+  }
+  return false;
+}
 async function checkUnlocked() {
   const a = wallet.account?.address;
   if (!a) { setUnlocked(false); return; }
   try { if (localStorage.getItem(unlockKey(a))) return setUnlocked(true); } catch {}
-  try {
-    const want = await priceRaw(), burn = normAddr(CONFIG.BURN_ADDRESS);
-    let after = null;
-    for (let i = 0; i < 20; i++) {
-      const page = await client.listTransactions({ filter: { sender: a, affectedAddress: CONFIG.BURN_ADDRESS }, after, limit: 50, include: { balanceChanges: true } });
-      for (const r of page.transactions) {
-        if (!r.Transaction) continue;
-        if ((r.Transaction.balanceChanges || []).some((c) => normAddr(c.address) === burn && normType(c.coinType) === QSUI && BigInt(c.amount) === want)) {
-          try { localStorage.setItem(unlockKey(a), "1"); } catch {}
-          return setUnlocked(true);
-        }
-      }
-      if (!page.hasNextPage) break; after = page.endCursor;
-    }
-  } catch (e) { console.warn(e); }
+  for (const k of Object.keys(PAY)) {
+    try { if (await paidVia(a, k)) { try { localStorage.setItem(unlockKey(a), "1"); } catch {} return setUnlocked(true); } } catch (e) { console.warn(e); }
+  }
   setUnlocked(false);
 }
 function setUnlocked(v) {
@@ -292,24 +295,25 @@ function setUnlocked(v) {
   $("#unlock-btn").hidden = v;
 }
 function askUnlock() { $("#unlock-modal").showModal(); }
-async function payUnlock() {
-  const btn = $("#pay-btn");
+const payLabel = (k) => `${PAY[k].dest === CONFIG.BURN_ADDRESS || normAddr(PAY[k].dest) === normAddr(CONFIG.BURN_ADDRESS) ? "Burn" : "Pay"} ${PAY[k].price().toLocaleString()} ${PAY[k].sym} & unlock`;
+async function payUnlock(k) {
+  const btn = $(k === "one" ? "#pay-one" : "#pay-btn");
   try {
     if (!wallet.account) await chooseWallet();
-    btn.disabled = true; btn.textContent = "Check your wallet…";
-    const amount = await priceRaw();
+    $$(".paybtn").forEach((b) => (b.disabled = true)); btn.textContent = "Check your wallet…";
+    const amount = await priceRaw(k);
     const tx = new Transaction(); tx.setSender(wallet.account.address);
-    tx.transferObjects([coinWithBalance({ type: QSUI, balance: amount })], CONFIG.BURN_ADDRESS);
+    tx.transferObjects([coinWithBalance({ type: PAY[k].type, balance: amount })], PAY[k].dest);
     const r = await signAndExecute(tx, client);
     btn.textContent = "Confirming on Sui…";
     const res = await client.waitForTransaction({ digest: r.digest, timeout: 60_000 });
     if (res.$kind !== "Transaction") throw new Error("Transaction failed on-chain");
     try { localStorage.setItem(unlockKey(wallet.account.address), "1"); } catch {}
     setUnlocked(true); $("#unlock-modal").close();
-    toast(`🔥 ${CONFIG.FORGE_PRICE_QSUI.toLocaleString()} QSUI burned. Premium unlocked! <a href="${CONFIG.EXPLORER_TX}${r.digest}" target="_blank" rel="noopener">View burn</a>`, "ok", 9000);
+    toast(`🔥 ${PAY[k].price().toLocaleString()} ${PAY[k].sym} paid. Premium unlocked! <a href="${CONFIG.EXPLORER_TX}${r.digest}" target="_blank" rel="noopener">View transaction</a>`, "ok", 9000);
   } catch (e) {
     if (e?.message !== "closed") toast(`Not unlocked: ${esc(e?.message || e)}`, "err", 7000);
-  } finally { btn.disabled = false; btn.textContent = `Burn ${CONFIG.FORGE_PRICE_QSUI.toLocaleString()} QSUI & unlock`; }
+  } finally { $$(".paybtn").forEach((b) => (b.disabled = false)); $("#pay-btn").textContent = payLabel("qsui"); if (PAY.one) $("#pay-one").textContent = payLabel("one"); }
 }
 
 // ---------------- UI ----------------
@@ -404,9 +408,11 @@ function wire() {
   $$(".js-download").forEach((b) => (b.onclick = download));
   $$(".js-share").forEach((b) => (b.onclick = share));
   $("#unlock-btn").onclick = askUnlock;
-  $("#pay-btn").onclick = payUnlock;
+  $("#pay-btn").onclick = () => payUnlock("qsui");
+  if (PAY.one) { $("#pay-one").onclick = () => payUnlock("one"); $("#pay-one").textContent = payLabel("one"); $$(".one-on").forEach((e) => (e.hidden = false)); $$(".one-off").forEach((e) => (e.hidden = true)); }
+  $$(".price-one").forEach((e) => (e.textContent = CONFIG.FORGE_PRICE_ONE.toLocaleString()));
   $("#unlock-close").onclick = () => $("#unlock-modal").close();
-  $("#pay-btn").textContent = `Burn ${CONFIG.FORGE_PRICE_QSUI.toLocaleString()} QSUI & unlock`;
+  $("#pay-btn").textContent = payLabel("qsui");
   $$(".price").forEach((e) => (e.textContent = CONFIG.FORGE_PRICE_QSUI.toLocaleString()));
   $$(".js-connect").forEach((b) => (b.onclick = () => (wallet.account ? disconnect() : chooseWallet().catch(() => {}))));
   onWallet((acc) => {

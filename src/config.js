@@ -21,7 +21,11 @@ export const CONFIG = {
   FORGE_PRICE_QSUI: 25000n,
   FORGE_TAG: 777n,
   // $ONE payments: set the coin type and where ONE goes once the ONE team picks a burn or liquidity route.
-  ONE_TYPE: null,
+  // $ONE (JustOneSui). Premium can also be paid in ONE; it goes to FORGE_ONE_DEST (0x0 = burned).
+  // To route ONE to a liquidity wallet instead, put that wallet's address here.
+  ONE_TYPE: "0xaaffd090b57fcdcf293f7e7ec59c119acc910eeb5fc4aadfb4185fa56b6a2cb5::suipump::SUIPUMP",
+  FORGE_PRICE_ONE: 100000n,
+  FORGE_ONE_DEST: "0x0",
 
   // Sui dead address — burned tokens go here and can never move again
   BURN_ADDRESS: "0x0",
@@ -45,5 +49,6 @@ if (typeof window !== "undefined" && window.QSUI_CONFIG) Object.assign(CONFIG, w
 CONFIG.FEE_QSUI = BigInt(CONFIG.FEE_QSUI);
 CONFIG.FORGE_PRICE_QSUI = BigInt(CONFIG.FORGE_PRICE_QSUI);
 CONFIG.FORGE_TAG = BigInt(CONFIG.FORGE_TAG);
+CONFIG.FORGE_PRICE_ONE = BigInt(CONFIG.FORGE_PRICE_ONE || 0);
 
 export const VAULT_READY = !/^0x0+$/.test(CONFIG.VAULT_ADDRESS);

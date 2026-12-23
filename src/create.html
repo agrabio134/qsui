@@ -199,7 +199,7 @@ footer{padding:40px 0 70px;border-top:1px solid var(--line);color:var(--dim);fon
   <p>Making memes is free. The premium pack unlocks the rare items, the Holo styles and watermark-free exports, and it is paid in QSUI that goes straight to the burn address.</p>
   <div class="fgrid">
     <div class="fcard q"><b>100% burned</b><h3>Pay in $QSUI</h3><p>The premium pack costs <span class="price">25,000</span> QSUI, once per wallet. Every QSUI of it is sent to 0x0 in the same transaction, so it's gone for good.</p></div>
-    <div class="fcard o"><b>$ONE</b><h3>Pay in $ONE, soon</h3><p>ONE payments will support whatever burn or liquidity route the ONE ecosystem picks. They switch on as soon as it's set.</p></div>
+    <div class="fcard o"><b>$ONE</b><h3>Or pay in $ONE</h3><p class="one-on" hidden>Prefer ONE? The same pack costs <span class="price-one">100,000</span> ONE (JustOneSui), and it's burned to 0x0 as well, so ONE holders join the burn too.</p><p class="one-off">ONE payments will support whatever burn or liquidity route the ONE ecosystem picks.</p></div>
     <div class="fcard c"><b>Collabs</b><h3>Exclusive drops</h3><p>Partner projects can launch limited accessories and characters for special events.</p></div>
   </div>
   <div class="loop"><span>Create a meme</span><i>→</i><span>Unlock premium in QSUI</span><i>→</i><span>QSUI burned</span><i>→</i><span>Share on 𝕏</span><i>→</i><span>More people find QSUI</span><i>↺</i></div>
@@ -222,8 +222,9 @@ footer{padding:40px 0 70px;border-top:1px solid var(--line);color:var(--dim);fon
   <button class="umx" id="unlock-close" aria-label="Close">×</button>
   <div class="uhead"><span class="ustar">★</span><h3>Unlock the premium pack</h3></div>
   <ul><li>Crown, halo, laser eyes, iced-out chain and laser-eyed QSUI</li><li>Holo foil background and Holo 3D style</li><li>Exports without the qsui.space watermark</li><li>Every future premium drop for this wallet</li></ul>
-  <div class="uprice"><b><span class="price">25,000</span> QSUI</b><span>One time, per wallet. 100% burned to 0x0.</span></div>
-  <button class="btn fire" id="pay-btn" style="width:100%;min-height:54px">Burn &amp; unlock</button>
+  <div class="uprice"><b><span class="price">25,000</span> QSUI</b><span>One time, per wallet. 100% burned to 0x0.</span><span class="one-on" hidden>or <b class="price-one" style="font:inherit;color:#9fdcff">100,000</b> ONE, also burned</span></div>
+  <button class="btn fire paybtn" id="pay-btn" style="width:100%;min-height:54px">Burn &amp; unlock</button>
+  <div class="one-on" hidden><div class="uor">or</div><button class="btn solid paybtn" id="pay-one" style="width:100%;min-height:50px">Pay in ONE</button></div>
   <p class="unote">The burn is a public Sui transaction. Premium stays unlocked for this wallet on any device.</p>
 </dialog>
 <style>
@@ -235,6 +236,7 @@ dialog::backdrop{background:rgba(1,6,18,.78);backdrop-filter:blur(4px)}
 .umodal ul{list-style:none;display:grid;gap:8px;margin-bottom:18px}.umodal li{padding-left:24px;position:relative;color:#d6e2f5;font-size:15px}.umodal li::before{content:"✓";position:absolute;left:0;color:var(--ok)}
 .uprice{display:flex;flex-direction:column;padding:14px 16px;border-radius:16px;background:rgba(255,106,31,.12);border:1px solid rgba(255,106,31,.4);margin-bottom:14px}
 .uprice b,.uprice b span{font:800 28px var(--disp);color:#ffb38a}.uprice span{font-size:13.5px;color:var(--dim)}
+.uor{text-align:center;color:var(--dim);font-size:13px;margin:10px 0}.umodal [hidden]{display:none}
 .unote{font-size:12.5px;color:var(--dim);margin-top:10px;text-align:center}
 .wm-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;padding-right:40px}.wm-head b{font:700 20px var(--disp)}
 .wm-opt{display:flex;align-items:center;gap:14px;width:100%;min-height:56px;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:none;color:#fff;font:600 16px var(--sans);cursor:pointer;margin-bottom:8px}
