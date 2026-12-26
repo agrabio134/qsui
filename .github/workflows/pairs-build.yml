@@ -13,8 +13,9 @@ jobs:
         run: |
           TAG=$(gh api repos/MystenLabs/sui/releases --jq '[.[] | select(.tag_name | startswith("mainnet-"))][0].tag_name')
           echo "Sui $TAG"
-          curl -sSL "https://github.com/MystenLabs/sui/releases/download/$TAG/sui-$TAG-ubuntu-x86_64.tgz" | tar xz -C /tmp
-          sudo mv /tmp/sui /usr/local/bin/sui || sudo mv $(find /tmp -maxdepth 2 -name sui -type f | head -1) /usr/local/bin/sui
+          mkdir -p "$RUNNER_TEMP/sui" && cd "$RUNNER_TEMP/sui"
+          curl -sSL "https://github.com/MystenLabs/sui/releases/download/$TAG/sui-$TAG-ubuntu-x86_64.tgz" | tar xz
+          sudo install -m 755 "$(find . -name sui -type f | head -1)" /usr/local/bin/sui
           sui --version
       - name: Test
         working-directory: nft/move
