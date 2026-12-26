@@ -1,0 +1,47 @@
+name: Entangled Pairs admin
+# Run from the Actions tab: pick a command. Uses the PAIRS_ADMIN_KEY secret (the admin wallet).
+on:
+  workflow_dispatch:
+    inputs:
+      cmd:
+        description: "status | publish | display | traits | url | wallets | price | sale | checker | payout"
+        required: true
+        default: status
+      args:
+        description: "arguments, e.g. 'open' for sale, '10' for price"
+        required: false
+        default: ""
+permissions:
+  contents: write
+concurrency: { group: pairs-admin, cancel-in-progress: false }
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    env:
+      NET: mainnet
+      ADMIN_ADDRESS: "0x67a983bedda160fea4ec3bc498f07914b1abd32189e0b77dc091efe66fe20786"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm install --silent
+        working-directory: nft/ops
+      - name: Check the key belongs to the admin wallet
+        working-directory: nft/ops
+        env: { SUI_KEY: "${{ secrets.PAIRS_ADMIN_KEY }}" }
+        run: |
+          node -e "const {signer,client}=await import('./lib.mjs');const a=signer().getPublicKey().toSuiAddress();if(a!==process.env.ADMIN_ADDRESS)throw new Error('PAIRS_ADMIN_KEY is not the admin wallet: '+a);const b=await client.core.getBalance({owner:a});console.log('admin',a,'SUI',Number(b.balance?.balance??b.balance?.coinBalance??0)/1e9)" --input-type=module
+      - name: Run
+        working-directory: nft/ops
+        env: { SUI_KEY: "${{ secrets.PAIRS_ADMIN_KEY }}", CMD: "${{ inputs.cmd }}", ARGS: "${{ inputs.args }}" }
+        run: |
+          case "$CMD" in
+            publish) node publish.mjs ;;
+            status|display|traits|url|wallets|price|sale|checker|payout) node setup.mjs "$CMD" $ARGS ;;
+            *) echo "unknown command"; exit 1 ;;
+          esac
+      - name: Save ids
+        if: inputs.cmd == 'publish'
+        run: |
+          git config user.name "pairs-ci"; git config user.email "pairs-ci@users.noreply.github.com"
+          git add -f nft/ops/deploy.json && git commit -m "pairs: deployed [skip ci]" && git push
