@@ -1,0 +1,170 @@
+// Entangled Pairs admin: publish the contract and set it up, signed by the visitor's own wallet.
+import { SuiGraphQLClient } from "@mysten/sui/graphql";
+import { Transaction } from "@mysten/sui/transactions";
+import { CONFIG } from "./config.js";
+import { wallet, chooseWallet, disconnect, autoReconnect, onWallet, signAndExecute } from "./wallet.js";
+import { $, $$, esc, short, toast } from "./util.js";
+
+const client = new SuiGraphQLClient({ url: CONFIG.GRAPHQL_URL, network: CONFIG.NETWORK });
+const ART = "https://entangled-art-8795f8fa.pages.dev";
+const LS = "qsui-pairs-deploy";
+let D = {};          // { pkg, collection, cap, publisher }
+let col = null;      // collection json
+
+const save = () => { try { localStorage.setItem(LS, JSON.stringify(D)); } catch {} };
+const isAddr = (a) => /^0x[0-9a-f]{64}$/.test(a);
+
+async function loadIds() {
+  try { D = { ...JSON.parse(localStorage.getItem(LS) || "{}") }; } catch {}
+  try {
+    const c = await (await fetch("/pairs/config.json", { cache: "no-store" })).json();
+    if (c.pkg && c.collection) D = { ...D, pkg: c.pkg, collection: c.collection };
+  } catch {}
+}
+
+async function gql(query, variables) {
+  const r = await fetch(CONFIG.GRAPHQL_URL, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ query, variables }) });
+  const j = await r.json(); if (j.errors) throw new Error(j.errors[0].message); return j.data;
+}
+async function readCollection() {
+  if (!D.collection) return (col = null);
+  const d = await gql("query($id:SuiAddress!){ object(address:$id){ asMoveObject{ contents{ json } } } }", { id: D.collection });
+  col = d.object?.asMoveObject?.contents?.json || null;
+}
+async function findOwned(type) {
+  const r = await client.listOwnedObjects({ owner: wallet.account.address, type, limit: 5 });
+  return r.objects[0]?.objectId || null;
+}
+async function findAdminIds() {
+  if (!wallet.account || !D.pkg) return;
+  D.cap = D.cap || (await findOwned(`${D.pkg}::pairs::AdminCap`));
+  if (!D.publisher) {
+    const r = await client.listOwnedObjects({ owner: wallet.account.address, type: "0x2::package::Publisher", limit: 50, include: { json: true } });
+    const mine = r.objects.find((o) => String(o.json?.package || "").replace(/^0x/, "") === D.pkg.replace(/^0x/, ""));
+    D.publisher = mine?.objectId || null;
+  }
+  save();
+}
+
+async function exec(tx, label) {
+  if (!wallet.account) await chooseWallet();
+  tx.setSender(wallet.account.address);
+  say(`${label}: check your wallet…`);
+  const r = await signAndExecute(tx, client);
+  say(`${label}: confirming on Sui…`);
+  const res = await client.waitForTransaction({ digest: r.digest, timeout: 90_000, include: { effects: true, objectTypes: true } });
+  if (res.$kind !== "Transaction") throw new Error(`${label} failed on-chain`);
+  return res.Transaction;
+}
+const say = (t, kind = "") => { const m = $("#msg"); m.textContent = t; m.className = kind; };
+
+// ---- step 1: publish ----
+async function publish() {
+  try {
+    if (!wallet.account) await chooseWallet();
+    const b = await (await fetch("/pairs/build.json", { cache: "no-store" })).json();
+    const tx = new Transaction();
+    const up = tx.publish({ modules: b.modules, dependencies: b.dependencies });
+    tx.transferObjects([up], wallet.account.address);
+    const t = await exec(tx, "Publish");
+    const types = t.objectTypes || {};
+    const made = (t.effects?.changedObjects || []).filter((o) => o.idOperation === "Created");
+    const byType = (part) => made.find((o) => (types[o.objectId] || "").includes(part))?.objectId;
+    D.collection = byType("::pairs::Collection");
+    D.cap = byType("::pairs::AdminCap");
+    D.publisher = byType("::package::Publisher");
+    D.pkg = (types[D.collection] || "").split("::")[0] || made.find((o) => o.outputState === "PackageWrite")?.objectId;
+    D.digest = t.digest;
+    save();
+    toast("Contract published 🎉", "ok", 7000);
+    say("Published. Next: set up.", "good");
+  } catch (e) { say(`Publish: ${e?.message || e}`, "bad"); }
+  render();
+}
+
+// ---- step 2: setup in one transaction ----
+async function setup() {
+  try {
+    await findAdminIds();
+    if (!D.cap || !D.publisher) throw new Error("This wallet does not hold the AdminCap and Publisher. Connect the wallet that published.");
+    const buy = $("#w-buy").value.trim().toLowerCase(), team = $("#w-team").value.trim().toLowerCase();
+    if (!isAddr(buy) || !isAddr(team)) throw new Error("Both wallets must be full 0x… addresses (66 characters).");
+    const traits = new Uint8Array(await (await fetch("/pairs/traits.bin", { cache: "no-store" })).arrayBuffer());
+    if (traits.length !== 4444) throw new Error("traits.bin should be 4,444 bytes");
+    const tx = new Transaction();
+    const call = (fn, args) => tx.moveCall({ target: `${D.pkg}::pairs::${fn}`, arguments: args });
+    const cap = tx.object(D.cap), c = tx.object(D.collection);
+    if (!col?.traits_locked) {
+      call("create_display", [cap, tx.object("0xd"), tx.object(D.publisher)]);
+      call("add_traits", [cap, c, tx.pure.vector("u8", [...traits])]);
+      call("lock_traits", [cap, c]);
+    }
+    call("set_base_url", [cap, c, tx.pure.string(ART)]);
+    call("set_wallets", [cap, c, tx.pure.address(buy), tx.pure.address(team)]);
+    await exec(tx, "Setup");
+    toast("Setup done ✔", "ok", 6000); say("Set up. The sale stays closed until you open it.", "good");
+  } catch (e) { say(`Setup: ${e?.message || e}`, "bad"); }
+  await refresh();
+}
+
+// ---- step 3: price + sale ----
+async function sale(open) {
+  try {
+    await findAdminIds();
+    if (!D.cap) throw new Error("This wallet does not hold the AdminCap.");
+    const tx = new Transaction();
+    const cap = tx.object(D.cap), c = tx.object(D.collection);
+    if (open) {
+      const p = Number($("#price").value);
+      if (!(p > 0)) throw new Error("Type the price in SUI for one pair first.");
+      tx.moveCall({ target: `${D.pkg}::pairs::set_price`, arguments: [cap, c, tx.pure.u64(BigInt(Math.round(p * 1e9)))] });
+    }
+    tx.moveCall({ target: `${D.pkg}::pairs::set_sale`, arguments: [cap, c, tx.pure.bool(open)] });
+    await exec(tx, open ? "Open sale" : "Close sale");
+    say(open ? "Sale is OPEN. qsui.space/pairs can mint now." : "Sale closed.", "good");
+  } catch (e) { say(`${e?.message || e}`, "bad"); }
+  await refresh();
+}
+
+async function payout() {
+  try {
+    const tx = new Transaction();
+    tx.moveCall({ target: `${D.pkg}::pairs::payout`, arguments: [tx.object(D.collection)] });
+    await exec(tx, "Payout"); say("Paid out to both wallets.", "good");
+  } catch (e) { say(`${e?.message || e}`, "bad"); }
+  await refresh();
+}
+
+// ---- render ----
+const sui = (m) => (Number(m?.value ?? m ?? 0) / 1e9).toLocaleString("en-US", { maximumFractionDigits: 3 });
+function render() {
+  const pub = !!(D.pkg && D.collection), set = !!col?.traits_locked, open = !!col?.sale_open;
+  $("#s1").dataset.done = pub; $("#s2").dataset.done = set; $("#s3").dataset.done = open;
+  $("#pub-btn").disabled = pub; $("#pub-btn").textContent = pub ? "Published ✔" : "Publish contract";
+  $("#setup-btn").disabled = !pub; $("#setup-btn").textContent = set ? "Update wallets & art URL" : "Set up (display, art, traits, wallets)";
+  $("#open-btn").disabled = !set; $("#close-btn").disabled = !open;
+  $("#payout-btn").disabled = !pub;
+  $("#ids").textContent = pub ? JSON.stringify({ pkg: D.pkg, collection: D.collection, cap: D.cap, publisher: D.publisher, digest: D.digest }, null, 1) : "—";
+  $("#status").innerHTML = col
+    ? `Minted <b>${col.minted} / 1,111</b> · Opened <b>${col.opened}</b> · Quantum safe <b>${col.secured}</b><br>Price <b>${sui(col.price)} SUI</b> · Sale <b>${col.sale_open ? "OPEN" : "closed"}</b> · Traits ${col.traits_locked ? "locked ✔" : "not loaded"}<br>Waiting: buy-burn <b>${sui(col.for_qsui)} SUI</b> · team <b>${sui(col.for_team)} SUI</b><br>Wallets: buy-burn ${esc(short(col.qsui_wallet || ""))} · team ${esc(short(col.team_wallet || ""))}<br>Art: ${esc(col.base_url || "not set")}`
+    : pub ? "Reading…" : "Not published yet.";
+}
+async function refresh() { try { await readCollection(); } catch (e) { console.warn(e); } render(); }
+
+document.addEventListener("DOMContentLoaded", async () => {
+  await loadIds();
+  $("#w-team").value = CONFIG.FEE_ADDRESS;
+  $$(".js-connect").forEach((b) => (b.onclick = () => (wallet.account ? disconnect() : chooseWallet().catch(() => {}))));
+  onWallet((acc) => {
+    $$(".js-connect").forEach((b) => (b.textContent = acc ? short(acc.address) : "Connect wallet"));
+    if (acc && !$("#w-buy").value) $("#w-buy").value = acc.address;
+    $("#who").textContent = acc ? acc.address : "not connected";
+    D.cap = null; D.publisher = null; findAdminIds().catch(() => {});
+  });
+  $("#pub-btn").onclick = publish; $("#setup-btn").onclick = setup;
+  $("#open-btn").onclick = () => sale(true); $("#close-btn").onclick = () => sale(false);
+  $("#payout-btn").onclick = payout;
+  $("#copy").onclick = () => navigator.clipboard?.writeText($("#ids").textContent).then(() => toast("Copied", "ok"));
+  await refresh();
+  autoReconnect();
+});

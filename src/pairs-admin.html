@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Entangled Pairs — admin</title>
+<link rel="icon" href="{{FAV}}">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@700;800&family=DM+Sans:wght@400;500;700&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+:root{--line:rgba(255,255,255,.14);--cyan:#5cc8ff;--ok:#3ddc97;--err:#ff6b81;--blue:#1f5bff}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font:16px/1.55 "DM Sans",system-ui,sans-serif;color:#f1f5ff;background:#020b1e}
+.wrap{width:min(760px,92vw);margin:0 auto;padding:28px 0 80px}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:26px}
+header a{color:#bfe8ff;text-decoration:none}
+h1{font:800 40px/1.05 Outfit,sans-serif;letter-spacing:-.03em;margin-bottom:8px}
+p.lead{color:#b9c8e2;margin-bottom:22px}
+.step{border:1px solid var(--line);border-radius:20px;padding:22px;margin-bottom:14px;background:rgba(6,16,42,.85)}
+.step[data-done="true"]{border-color:rgba(61,220,151,.55)}
+.step h2{font:700 21px Outfit,sans-serif;margin-bottom:6px;display:flex;gap:10px;align-items:center}
+.step h2 span{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#123;font-size:15px}
+.step[data-done="true"] h2 span{background:var(--ok);color:#022}
+.step p{color:#9fb1cc;font-size:14.5px;margin-bottom:12px}
+label{display:block;font-size:13px;color:#9fb1cc;margin:10px 0 4px}
+input{width:100%;min-height:44px;border-radius:12px;border:1px solid var(--line);background:#000;color:#fff;padding:0 12px;font:14px "IBM Plex Mono",monospace}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 20px;border-radius:999px;border:1px solid var(--line);background:none;color:#fff;font:700 15px "DM Sans";cursor:pointer;margin-top:12px;margin-right:8px}
+.btn.solid{background:var(--blue);border-color:var(--blue)}.btn.go{background:var(--ok);border-color:var(--ok);color:#022}
+.btn:disabled{opacity:.4;cursor:default}
+pre{font:12.5px "IBM Plex Mono",monospace;white-space:pre-wrap;word-break:break-all;background:#000;border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:8px;color:#bfe8ff}
+#msg{margin:16px 0;min-height:24px;color:#bfe8ff}#msg.bad{color:var(--err)}#msg.good{color:var(--ok)}
+#status{font-size:14.5px;color:#d6e2f5}
+.warn{border:1px solid rgba(255,200,61,.45);background:rgba(255,200,61,.08);color:#ffe9b0;border-radius:14px;padding:12px 14px;font-size:14px;margin-bottom:18px}
+dialog::backdrop{background:rgba(1,6,18,.78)}
+.wmodal{margin:auto;width:min(420px,92vw);border:1px solid var(--line);border-radius:22px;background:#071330;color:#fff;padding:22px}
+.wm-x{position:absolute;top:12px;right:12px;width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:none;color:#fff;font-size:20px;cursor:pointer}
+.wm-head{margin-bottom:12px;font:700 19px Outfit}.wm-opt{display:flex;gap:12px;align-items:center;width:100%;min-height:54px;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:none;color:#fff;font:600 15px "DM Sans";cursor:pointer;margin-bottom:8px}
+.wm-opt img{width:28px;height:28px}.wm-opt span{flex:1;text-align:left}.wm-none{color:#9fb1cc}.wm-none a{color:var(--cyan)}
+#toasts{position:fixed;left:16px;bottom:16px;display:grid;gap:8px;z-index:9}.toast{background:#070d1c;border:1px solid var(--line);border-left:3px solid var(--ok);border-radius:12px;padding:12px 14px;font-size:14px}.toast.out{opacity:0;transition:opacity .4s}
+</style>
+</head>
+<body><div class="wrap">
+<header><a href="/pairs">&larr; Entangled Pairs</a><button class="btn solid js-connect" style="margin:0">Connect wallet</button></header>
+<h1>Pairs admin</h1>
+<p class="lead">Three steps, each one a single wallet approval. The wallet that publishes becomes the admin, so use the QSUI team wallet you'll keep. It needs about 1 SUI for gas.</p>
+<div class="warn">Connected: <b id="who">not connected</b></div>
+
+<section class="step" id="s1"><h2><span>1</span>Publish the contract</h2>
+<p>Puts the Entangled Pairs contract on Sui mainnet. 1,111 pairs, 50% of mint SUI to the QSUI buy-and-burn wallet, 50% to the team wallet.</p>
+<button class="btn solid" id="pub-btn">Publish contract</button>
+<label>Ids: copy these and send them to Claude so the mint page can use them</label><pre id="ids">—</pre><button class="btn" id="copy">Copy ids</button></section>
+
+<section class="step" id="s2"><h2><span>2</span>Set up</h2>
+<p>Registers how wallets show the NFTs, loads and locks the 1,111 artworks (cannot be changed later), sets the art address and the two payout wallets.</p>
+<label for="w-buy">QSUI buy-and-burn wallet (50%)</label><input id="w-buy" placeholder="0x…">
+<label for="w-team">Team wallet (50%)</label><input id="w-team" placeholder="0x…">
+<button class="btn solid" id="setup-btn" disabled>Set up</button></section>
+
+<section class="step" id="s3"><h2><span>3</span>Price &amp; sale</h2>
+<p>Stays closed until you open it. Opening sets the price for one pair (2 NFTs).</p>
+<label for="price">Price per pair, in SUI</label><input id="price" type="number" min="0" step="0.1" placeholder="e.g. 10">
+<button class="btn go" id="open-btn" disabled>Set price &amp; open sale</button><button class="btn" id="close-btn" disabled>Close sale</button></section>
+
+<section class="step"><h2>Status</h2><div id="status">—</div><button class="btn" id="payout-btn" disabled>Pay out collected SUI</button></section>
+<div id="msg"></div>
+</div><div id="toasts"></div>
+<!--APP-->
+</body></html>
