@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Entangled Pairs | Quantum Sui</title>
+<meta name="description" content="One mint, two linked NFTs. Open yours and both are decided at once.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Silkscreen&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#04051a;--panel:#0a0d2c;--line:#1b2260;--line2:#2b37a0;--ink:#eaf4ff;--mute:#9fb0e6;--dim:#6674b8;--blue:#2a7bff;--cy:#4fe3ff;--gold:#ffde82;--bad:#ff8a96;--px:4px}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font-family:"IBM Plex Mono",monospace;font-size:15px;line-height:1.6;
+ background-image:linear-gradient(rgba(42,123,255,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(42,123,255,.07) 1px,transparent 1px);background-size:16px 16px}
+a{color:var(--cy)}
+img{image-rendering:pixelated;display:block;width:100%}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px 80px}
+.mono{font-family:Silkscreen,monospace;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--cy)}
+h1,h2{font-family:"Pixelify Sans",sans-serif;font-weight:700;line-height:1.02}
+h1{font-size:clamp(40px,9vw,76px);margin:8px 0 12px}
+h2{font-size:30px;margin:44px 0 16px}
+.px{border:var(--px) solid var(--line2);box-shadow:0 0 0 var(--px) #000,8px 8px 0 0 rgba(42,123,255,.28);background:var(--panel)}
+header{display:flex;justify-content:space-between;align-items:center;padding:18px 0}
+.btn{font-family:Silkscreen,monospace;font-size:13px;text-transform:uppercase;padding:13px 18px;border:var(--px) solid var(--line2);background:var(--panel);color:var(--ink);box-shadow:5px 5px 0 0 #000;cursor:pointer}
+.btn:active{transform:translate(3px,3px);box-shadow:2px 2px 0 0 #000}
+.btn.pri{background:var(--blue);border-color:#9cc4ff;color:#fff}
+.btn.gold{background:#5a3c04;border-color:var(--gold);color:var(--gold)}
+.btn[disabled]{opacity:.45;cursor:default}
+.btn.sm{padding:9px 12px;font-size:11px;box-shadow:3px 3px 0 0 #000}
+.lead{color:var(--mute);max-width:640px}
+.hero{display:grid;grid-template-columns:1.1fr .9fr;gap:36px;align-items:center;padding:20px 0 8px}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:28px}
+.stat{padding:14px 16px}.stat b{display:block;font-family:"Pixelify Sans";font-size:28px;line-height:1.1}
+.mint{padding:22px;margin-top:28px;display:flex;flex-wrap:wrap;gap:18px;align-items:center;justify-content:space-between}
+.qty{display:flex;align-items:center;gap:10px}.qty span{font-family:"Pixelify Sans";font-size:30px;min-width:44px;text-align:center}
+#msg{min-height:24px;margin-top:14px;color:var(--mute)}#msg.bad{color:var(--bad)}#msg.good{color:var(--cy)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:22px}
+.card{padding:12px}.card.safe{border-color:var(--gold)}
+.card h3{font-family:Silkscreen,monospace;font-size:13px;margin:10px 0 4px;font-weight:400}
+.card p{font-size:12.5px;color:var(--mute)}.card .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.card .hot{color:var(--gold)}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}.steps div{padding:16px}.steps b{font-family:Silkscreen;font-size:13px;color:var(--cy);display:block;margin-bottom:6px}
+dialog{background:var(--panel);color:var(--ink);border:var(--px) solid var(--line2);padding:22px;max-width:420px;width:calc(100% - 40px);margin:auto}
+dialog::backdrop{background:rgba(0,0,10,.75)}
+dialog input{width:100%;margin:12px 0;padding:11px;background:#04051a;border:2px solid var(--line2);color:var(--ink);font-family:"IBM Plex Mono";font-size:13px}
+.wl{display:flex;flex-direction:column;gap:10px;margin-top:12px}
+footer{margin-top:60px;color:var(--dim);font-size:12.5px}
+@media(max-width:760px){.hero{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr}.steps{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <a class="mono" id="home" href="/">&larr; Quantum Sui</a>
+  <button class="btn sm" id="wcBtn">Connect</button>
+</header>
+
+<section class="hero">
+  <div>
+    <div class="mono">1,111 mints / 2,222 linked NFTs</div>
+    <h1>Entangled Pairs</h1>
+    <p class="lead">One mint gives you two linked NFTs, both sealed. Open one and both are decided at once.</p>
+  </div>
+  <div class="duo">
+    <div class="px"><img id="heroA" alt="A sealed piece"></div>
+    <div class="px"><img id="heroB" alt="Its sealed twin"></div>
+  </div>
+</section>
+
+<div class="stats">
+  <div class="px stat"><span class="mono">Minted</span><b id="sMinted">-</b></div>
+  <div class="px stat"><span class="mono">Opened</span><b id="sOpened">-</b></div>
+  <div class="px stat"><span class="mono">Quantum safe</span><b id="sSafe">-</b></div>
+  <div class="px stat"><span class="mono">Price</span><b id="sPrice">-</b></div>
+</div>
+
+<div class="px mint">
+  <div class="qty">
+    <button class="btn sm" id="less" aria-label="One less">-</button><span id="qty">1</span><button class="btn sm" id="more" aria-label="One more">+</button>
+    <span class="mono" id="qtyNote" style="min-width:0;font-size:12px">pair</span>
+  </div>
+  <button class="btn pri" id="mintBtn">Mint</button>
+</div>
+<div id="msg"></div>
+
+<section id="mineBox" hidden>
+  <h2>Your pieces</h2>
+  <div class="grid" id="mine"></div>
+</section>
+
+<h2>How it works</h2>
+<div class="steps">
+  <div class="px"><b>1 Mint a pair</b>Two linked NFTs, both sealed. Nobody knows what is inside.</div>
+  <div class="px"><b>2 Open one</b>Sui's on-chain randomness decides both twins at once. Keep one, send the other.</div>
+  <div class="px"><b>3 Go quantum safe</b>When both holders add a quantum-safe key to their wallet, the pair takes its gold form. You add a key. You never remove one.</div>
+</div>
+
+<footer>A community collection by Quantum Sui. Not affiliated with Sui or Mysten Labs.</footer>
+</div>
+
+<dialog id="wallets"><div class="mono">Choose a wallet</div><div class="wl" id="wl"></div><div class="row" style="margin-top:16px"><button class="btn sm" data-close>Close</button></div></dialog>
+<dialog id="send"><div class="mono">Send this piece</div><p id="sendWhat" style="margin-top:8px;color:var(--mute);font-size:13px"></p><input id="sendTo" placeholder="0x... Sui address" autocomplete="off" spellcheck="false"><div style="display:flex;gap:10px"><button class="btn sm pri" id="sendGo">Send</button><button class="btn sm" data-close>Cancel</button></div></dialog>
+<script type="module" src="/pairs/app.js"></script>
+</body>
+</html>

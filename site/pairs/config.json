@@ -1,0 +1,10 @@
+{
+ "network": "mainnet",
+ "chain": "sui:mainnet",
+ "gql": "https://graphql.mainnet.sui.io/graphql",
+ "pkg": "",
+ "collection": "",
+ "artBase": "https://entangled-art-8795f8fa.pages.dev",
+ "checker": "",
+ "site": "https://www.qsui.space"
+}

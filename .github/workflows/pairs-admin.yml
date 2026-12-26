@@ -30,7 +30,7 @@ jobs:
         working-directory: nft/ops
         env: { SUI_KEY: "${{ secrets.PAIRS_ADMIN_KEY }}" }
         run: |
-          node -e "const {signer,client}=await import('./lib.mjs');const a=signer().getPublicKey().toSuiAddress();if(a!==process.env.ADMIN_ADDRESS)throw new Error('PAIRS_ADMIN_KEY is not the admin wallet: '+a);const b=await client.core.getBalance({owner:a});console.log('admin',a,'SUI',Number(b.balance?.balance??b.balance?.coinBalance??0)/1e9)" --input-type=module
+          node --input-type=module -e "const {signer,client}=await import('./lib.mjs');const a=signer().getPublicKey().toSuiAddress();if(a!==process.env.ADMIN_ADDRESS)throw new Error('PAIRS_ADMIN_KEY is not the admin wallet: '+a);const b=await client.core.getBalance({owner:a});console.log('admin',a,'SUI',Number(b.balance?.balance??b.balance?.coinBalance??0)/1e9)"
       - name: Run
         working-directory: nft/ops
         env: { SUI_KEY: "${{ secrets.PAIRS_ADMIN_KEY }}", CMD: "${{ inputs.cmd }}", ARGS: "${{ inputs.args }}" }
