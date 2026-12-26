@@ -7,3 +7,4 @@ __pycache__/
 ops/deploy.json.bak
 *BACKUP*
 *.key
+move/build.raw

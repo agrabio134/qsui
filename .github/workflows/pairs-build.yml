@@ -3,6 +3,8 @@ on:
   workflow_dispatch:
   push:
     paths: ["nft/move/**", ".github/workflows/pairs-build.yml"]
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -26,5 +28,8 @@ jobs:
           (sui move build -e mainnet --dump-bytecode-as-base64 || sui move build --dump-bytecode-as-base64) > build.raw
           tail -c 300 build.raw
           python3 -c "import json,re;s=open('build.raw').read();j=json.loads(s[s.index('{\"modules\"'):]);json.dump({'modules':j['modules'],'dependencies':j['dependencies'],'digest':j.get('digest')},open('build.json','w'));print(len(j['modules']),'module(s)',j['dependencies'])"
-      - uses: actions/upload-artifact@v4
-        with: { name: pairs-build, path: nft/move/build.json }
+      - name: Commit bytecode
+        run: |
+          git config user.name "pairs-ci"; git config user.email "pairs-ci@users.noreply.github.com"
+          git add nft/move/build.json
+          git diff --cached --quiet || (git commit -m "pairs: build.json [skip ci]" && git push)
