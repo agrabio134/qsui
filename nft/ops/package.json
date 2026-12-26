@@ -1,0 +1,1 @@
+{ "name": "entangled-pairs-ops", "private": true, "type": "module", "dependencies": { "@mysten/sui": "^2.37.0" } }

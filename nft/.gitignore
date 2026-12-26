@@ -1,0 +1,9 @@
+art/out/
+ops/node_modules
+ops/testnet.json
+move/build/
+*.log
+__pycache__/
+ops/deploy.json.bak
+*BACKUP*
+*.key

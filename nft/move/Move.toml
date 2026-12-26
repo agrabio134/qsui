@@ -1,0 +1,9 @@
+[package]
+name = "entangled"
+edition = "2024.beta"
+
+[dependencies]
+# Sui framework only.
+
+[addresses]
+entangled = "0x0"

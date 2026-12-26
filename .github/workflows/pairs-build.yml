@@ -1,0 +1,29 @@
+name: Entangled Pairs build
+on:
+  workflow_dispatch:
+  push:
+    paths: ["nft/move/**", ".github/workflows/pairs-build.yml"]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Sui CLI (latest mainnet release)
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          TAG=$(gh api repos/MystenLabs/sui/releases --jq '[.[] | select(.tag_name | startswith("mainnet-"))][0].tag_name')
+          echo "Sui $TAG"
+          curl -sSL "https://github.com/MystenLabs/sui/releases/download/$TAG/sui-$TAG-ubuntu-x86_64.tgz" | tar xz -C /tmp
+          sudo mv /tmp/sui /usr/local/bin/sui || sudo mv $(find /tmp -maxdepth 2 -name sui -type f | head -1) /usr/local/bin/sui
+          sui --version
+      - name: Test
+        working-directory: nft/move
+        run: sui move test
+      - name: Build bytecode for publish
+        working-directory: nft/move
+        run: |
+          (sui move build -e mainnet --dump-bytecode-as-base64 || sui move build --dump-bytecode-as-base64) > build.raw
+          tail -c 300 build.raw
+          python3 -c "import json,re;s=open('build.raw').read();j=json.loads(s[s.index('{\"modules\"'):]);json.dump({'modules':j['modules'],'dependencies':j['dependencies'],'digest':j.get('digest')},open('build.json','w'));print(len(j['modules']),'module(s)',j['dependencies'])"
+      - uses: actions/upload-artifact@v4
+        with: { name: pairs-build, path: nft/move/build.json }
