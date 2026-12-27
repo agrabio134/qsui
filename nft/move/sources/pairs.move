@@ -1,9 +1,14 @@
 /// Entangled Pairs.
 ///
-/// A mint gives two linked pieces, both sealed. The first time either holder opens theirs,
-/// on-chain randomness deals one artwork to the pair, which decides both pieces at once.
+/// A mint gives ONE sealed piece. Pieces are entangled two by two, at random: a new piece
+/// either joins the waiting pool or is matched to a random piece already waiting there.
+/// Two pieces, two owners, one image. The first time either holder observes, on-chain
+/// randomness deals one artwork to the pair, which decides both pieces at once.
 /// When both halves have shown a pass from the quantum-safe checker, the pair is secured
-/// and both pieces can take their final form.
+/// and both pieces take their final form.
+///
+/// A piece sitting in someone's wallet cannot be edited by anyone else, so the truth about
+/// a piece (its pair, its half, its partner) lives in the collection. `sync` copies it onto the piece.
 ///
 /// Mint payments are split the moment they arrive: 50% to the QSUI buy-and-burn wallet,
 /// 50% to the QSUI team wallet. Anyone can push the collected SUI out with `payout`.
@@ -49,15 +54,25 @@ const EWrongCollection: u64 = 11;
 
 const EBadKey: u64 = 12;
 
+const EUnpaired: u64 = 13;
+
+const ESaleOpen: u64 = 14;
+
+const EBadPool: u64 = 15;
+
 // ---- settings ----
 const MAX_PAIRS: u64 = 1111;
-const START_PRICE: u64 = 10_000_000_000; // 10 SUI for a pair
+const MAX_PIECES: u64 = 2222;
+const START_PRICE: u64 = 5_000_000_000; // 5 SUI for one half
 const START_MAX_PER_TX: u64 = 10;
+const START_POOL: u64 = 20; // how many unpaired pieces wait before matching starts
+const MAX_POOL: u64 = 100;
 const TRAIT_BYTES: u64 = 4; // structure, core, scene, colours
 
-const SEALED: u8 = 0;
-const OBSERVED: u8 = 1;
-const SAFE: u8 = 2;
+const UNPAIRED: u8 = 0;
+const SEALED: u8 = 1;
+const OBSERVED: u8 = 2;
+const SAFE: u8 = 3;
 
 const PASS_TAG: vector<u8> = b"ENTANGLED_PAIRS_SAFE_V1";
 
@@ -70,9 +85,19 @@ public struct Collection has key {
     price: u64,
     max_per_tx: u64,
     sale_open: bool,
+    /// Pieces minted.
     minted: u64,
+    /// Pairs made.
+    paired: u64,
     opened: u64,
     secured: u64,
+    /// Pieces waiting for a partner.
+    pool: vector<ID>,
+    /// Who minted each waiting piece, same order as `pool`. Used to avoid pairing a wallet with itself.
+    pool_minters: vector<address>,
+    pool_target: u64,
+    /// Where each paired piece sits: which pair, which half.
+    seats: Table<ID, Seat>,
     /// Four bytes for each artwork: structure, core, scene, colours.
     traits: vector<u8>,
     traits_locked: bool,
@@ -98,14 +123,18 @@ public struct Pair has store {
     safe_b: bool,
 }
 
-/// One half of a pair.
+public struct Seat has copy, drop, store { pair: u64, half: u8 }
+
+/// One half of a pair. `pair`, `half` and `partner` are a copy of what the collection holds,
+/// brought up to date by every call that touches the piece.
 public struct Particle has key, store {
     id: UID,
     collection: ID,
+    /// 0 while unpaired.
     pair: u64,
     /// 0 is A, 1 is B.
     half: u8,
-    twin: ID,
+    partner: Option<ID>,
     state: u8,
     art: u16,
     name: String,
@@ -114,7 +143,8 @@ public struct Particle has key, store {
 }
 
 // ---- events ----
-public struct Minted has copy, drop { pair: u64, a: ID, b: ID, minter: address, paid: u64 }
+public struct Minted has copy, drop { piece: ID, minter: address, paid: u64 }
+public struct Entangled has copy, drop { pair: u64, a: ID, b: ID }
 public struct Observed has copy, drop { pair: u64, art: u16, by: address, half: u8 }
 public struct PassShown has copy, drop { pair: u64, half: u8, holder: address }
 public struct Secured has copy, drop { pair: u64 }
@@ -136,8 +166,13 @@ fun init(otw: PAIRS, ctx: &mut TxContext) {
         max_per_tx: START_MAX_PER_TX,
         sale_open: false,
         minted: 0,
+        paired: 0,
         opened: 0,
         secured: 0,
+        pool: vector[],
+        pool_minters: vector[],
+        pool_target: START_POOL,
+        seats: table::new(ctx),
         traits: vector[],
         traits_locked: false,
         remaining,
@@ -157,13 +192,16 @@ fun init(otw: PAIRS, ctx: &mut TxContext) {
 
 // ---- mint ----
 
-/// Mint `count` pairs. The payment must be exactly `price * count`. Both halves go to the sender.
-#[allow(lint(self_transfer))]
-public fun mint(c: &mut Collection, payment: Coin<SUI>, count: u64, ctx: &mut TxContext) {
+/// Mint `count` pieces. The payment must be exactly `price * count`.
+/// Each new piece either waits in the pool or is entangled with a random piece waiting there.
+/// Matching starts once the pool is full, and near the end of the mint every new piece is
+/// matched so that nobody is left without a partner.
+/// `entry` and not `public` on purpose: nothing can be composed after the random draw.
+entry fun mint(c: &mut Collection, payment: Coin<SUI>, count: u64, r: &Random, ctx: &mut TxContext) {
     assert!(c.sale_open, ESaleClosed);
     assert!(c.traits_locked, ETraitsNotLocked);
     assert!(count > 0 && count <= c.max_per_tx, EBadCount);
-    assert!(c.minted + count <= MAX_PAIRS, ESoldOut);
+    assert!(c.minted + count <= MAX_PIECES, ESoldOut);
     assert!(payment.value() == c.price * count, EWrongPayment);
 
     let mut paid = payment.into_balance();
@@ -173,40 +211,80 @@ public fun mint(c: &mut Collection, payment: Coin<SUI>, count: u64, ctx: &mut Tx
 
     let me = ctx.sender();
     let collection = object::id(c);
+    let mut g = random::new_generator(r, ctx);
     let mut n = 0;
     while (n < count) {
         c.minted = c.minted + 1;
-        let pair = c.minted;
-        let a_uid = object::new(ctx);
-        let b_uid = object::new(ctx);
-        let a = a_uid.to_inner();
-        let b = b_uid.to_inner();
-        c.pairs.add(pair, Pair { a, b, opened: false, art: 0, opened_by: @0x0, safe_a: false, safe_b: false });
-        let mut pa = Particle {
-            id: a_uid, collection, pair, half: 0, twin: b, state: SEALED, art: 0,
+        let uid = object::new(ctx);
+        let piece = uid.to_inner();
+        let waiting = c.pool.length();
+        let left = MAX_PIECES - c.minted; // pieces still to be minted after this one
+        if (waiting > 0 && (waiting >= c.pool_target || waiting > left)) {
+            // Start at a random spot and take the first piece minted by someone else.
+            // Only if every waiting piece is the minter's own does it pair with one of them,
+            // so the pool never grows past its target and nobody is left over at the end.
+            let start = g.generate_u64_in_range(0, waiting - 1);
+            let mut at = start;
+            let mut k = 0;
+            while (k < waiting) {
+                let i = (start + k) % waiting;
+                if (c.pool_minters[i] != me) { at = i; break };
+                k = k + 1;
+            };
+            let other = c.pool.swap_remove(at);
+            c.pool_minters.swap_remove(at);
+            entangle(c, other, piece);
+        } else {
+            c.pool.push_back(piece);
+            c.pool_minters.push_back(me);
+        };
+        let mut p = Particle {
+            id: uid, collection, pair: 0, half: 0, partner: option::none(), state: UNPAIRED, art: 0,
             name: string::utf8(b""), image_url: string::utf8(b""), attributes: vec_map::empty(),
         };
-        let mut pb = Particle {
-            id: b_uid, collection, pair, half: 1, twin: a, state: SEALED, art: 0,
-            name: string::utf8(b""), image_url: string::utf8(b""), attributes: vec_map::empty(),
-        };
-        dress(c, &mut pa);
-        dress(c, &mut pb);
-        event::emit(Minted { pair, a, b, minter: me, paid: c.price });
-        transfer::public_transfer(pa, me);
-        transfer::public_transfer(pb, me);
+        dress(c, &mut p);
+        event::emit(Minted { piece, minter: me, paid: c.price });
+        transfer::public_transfer(p, me);
         n = n + 1;
+    };
+}
+
+fun entangle(c: &mut Collection, a: ID, b: ID) {
+    c.paired = c.paired + 1;
+    let pair = c.paired;
+    c.pairs.add(pair, Pair { a, b, opened: false, art: 0, opened_by: @0x0, safe_a: false, safe_b: false });
+    c.seats.add(a, Seat { pair, half: 0 });
+    c.seats.add(b, Seat { pair, half: 1 });
+    event::emit(Entangled { pair, a, b });
+}
+
+/// Pair up whoever is still waiting, at random. Only while the sale is closed.
+/// If an odd number is waiting, one piece stays in the pool.
+entry fun settle(_: &AdminCap, c: &mut Collection, r: &Random, ctx: &mut TxContext) {
+    assert!(!c.sale_open, ESaleOpen);
+    let mut g = random::new_generator(r, ctx);
+    while (c.pool.length() >= 2) {
+        let i = g.generate_u64_in_range(0, c.pool.length() - 1);
+        let a = c.pool.swap_remove(i);
+        c.pool_minters.swap_remove(i);
+        let j = g.generate_u64_in_range(0, c.pool.length() - 1);
+        let b = c.pool.swap_remove(j);
+        c.pool_minters.swap_remove(j);
+        entangle(c, a, b);
     };
 }
 
 // ---- open ----
 
-/// Open a piece. If its pair is still undecided, randomness deals the pair an artwork now,
-/// for both halves. If the twin already opened, this just shows what was decided.
+/// Observe a piece. If its pair is still undecided, randomness deals the pair an artwork now,
+/// for both halves. If the partner already observed, this just shows what was decided.
 /// `entry` and not `public` on purpose: nothing can be composed after the random draw.
 entry fun open(c: &mut Collection, p: &mut Particle, r: &Random, ctx: &mut TxContext) {
     assert!(p.collection == object::id(c), EWrongCollection);
-    let pair = &mut c.pairs[p.pair];
+    let me = object::id(p);
+    assert!(c.seats.contains(me), EUnpaired);
+    let seat = c.seats[me];
+    let pair = &mut c.pairs[seat.pair];
     if (!pair.opened) {
         let mut g = random::new_generator(r, ctx);
         let left = c.remaining.length();
@@ -216,7 +294,7 @@ entry fun open(c: &mut Collection, p: &mut Particle, r: &Random, ctx: &mut TxCon
         pair.art = art;
         pair.opened_by = ctx.sender();
         c.opened = c.opened + 1;
-        event::emit(Observed { pair: p.pair, art, by: ctx.sender(), half: p.half });
+        event::emit(Observed { pair: seat.pair, art, by: ctx.sender(), half: seat.half });
     };
     dress(c, p);
 }
@@ -241,14 +319,17 @@ public fun show_pass(c: &mut Collection, p: &mut Particle, pass: vector<u8>, ctx
 }
 
 fun mark_safe(c: &mut Collection, p: &mut Particle, holder: address) {
-    let pair = &mut c.pairs[p.pair];
+    let me = object::id(p);
+    assert!(c.seats.contains(me), EUnpaired);
+    let seat = c.seats[me];
+    let pair = &mut c.pairs[seat.pair];
     assert!(pair.opened, ENotOpened);
     let was = pair.safe_a && pair.safe_b;
-    if (p.half == 0) pair.safe_a = true else pair.safe_b = true;
-    event::emit(PassShown { pair: p.pair, half: p.half, holder });
+    if (seat.half == 0) pair.safe_a = true else pair.safe_b = true;
+    event::emit(PassShown { pair: seat.pair, half: seat.half, holder });
     if (!was && pair.safe_a && pair.safe_b) {
         c.secured = c.secured + 1;
-        event::emit(Secured { pair: p.pair });
+        event::emit(Secured { pair: seat.pair });
     };
     dress(c, p);
 }
@@ -284,7 +365,7 @@ public fun create_display(_: &AdminCap, registry: &mut DisplayRegistry, publishe
     d.set(
         &cap,
         b"description".to_string(),
-        b"One half of an entangled pair. Open it and both halves are decided at once.".to_string(),
+        b"One half of an entangled pair. Two pieces, two owners, one image.".to_string(),
     );
     d.set(&cap, b"project_url".to_string(), b"https://www.qsui.space/pairs".to_string());
     d.share();
@@ -321,6 +402,11 @@ public fun set_max_per_tx(_: &AdminCap, c: &mut Collection, n: u64) { c.max_per_
 
 public fun set_base_url(_: &AdminCap, c: &mut Collection, url: String) { c.base_url = url }
 
+public fun set_pool_target(_: &AdminCap, c: &mut Collection, n: u64) {
+    assert!(n >= 1 && n <= MAX_POOL, EBadPool);
+    c.pool_target = n;
+}
+
 public fun set_checker(_: &AdminCap, c: &mut Collection, key: vector<u8>) {
     assert!(key.length() == 32, EBadKey);
     c.checker = key;
@@ -334,12 +420,16 @@ public fun set_wallets(_: &AdminCap, c: &mut Collection, qsui: address, team: ad
 // ---- reads ----
 public fun price(c: &Collection): u64 { c.price }
 public fun minted(c: &Collection): u64 { c.minted }
+public fun paired(c: &Collection): u64 { c.paired }
+public fun waiting(c: &Collection): u64 { c.pool.length() }
+public fun is_paired(c: &Collection, piece: ID): bool { c.seats.contains(piece) }
+public fun seat_of(c: &Collection, piece: ID): (u64, u8) { let s = c.seats[piece]; (s.pair, s.half) }
 public fun opened(c: &Collection): u64 { c.opened }
 public fun secured(c: &Collection): u64 { c.secured }
 public fun held(c: &Collection): (u64, u64) { (c.for_qsui.value(), c.for_team.value()) }
 public fun pair_of(p: &Particle): u64 { p.pair }
 public fun half(p: &Particle): u8 { p.half }
-public fun twin(p: &Particle): ID { p.twin }
+public fun partner(p: &Particle): Option<ID> { p.partner }
 public fun state(p: &Particle): u8 { p.state }
 public fun art(p: &Particle): u16 { p.art }
 public fun image_url(p: &Particle): String { p.image_url }
@@ -350,46 +440,74 @@ public fun pair_secured(c: &Collection, pair: u64): bool { c.pairs[pair].safe_a 
 
 // ---- look ----
 
-/// Write a piece's state, name, picture and traits from its pair.
+/// Write a piece's pair, state, name, picture and traits from what the collection holds.
 fun dress(c: &Collection, p: &mut Particle) {
-    let pair = &c.pairs[p.pair];
-    let letter = if (p.half == 0) b"A" else b"B";
+    let me = object::id(p);
+    let mut at = vec_map::empty<String, String>();
+    let mut url = c.base_url;
+
+    if (!c.seats.contains(me)) {
+        p.pair = 0;
+        p.half = 0;
+        p.partner = option::none();
+        p.state = UNPAIRED;
+        p.art = 0;
+        p.name = b"Entangled Particle (unpaired)".to_string();
+        url.append_utf8(b"/unpaired.png");
+        at.insert(b"State".to_string(), b"Unpaired".to_string());
+        p.image_url = url;
+        p.attributes = at;
+        return
+    };
+
+    let seat = c.seats[me];
+    let pair = &c.pairs[seat.pair];
+    p.pair = seat.pair;
+    p.half = seat.half;
+    p.partner = option::some(if (seat.half == 0) pair.b else pair.a);
+
+    let letter = if (seat.half == 0) b"A" else b"B";
     let mut name = b"Entangled Pair #".to_string();
-    name.append(p.pair.to_string());
+    name.append(seat.pair.to_string());
     name.append_utf8(b" ");
     name.append_utf8(letter);
     p.name = name;
-
-    let mut at = vec_map::empty<String, String>();
-    at.insert(b"Pair".to_string(), p.pair.to_string());
+    at.insert(b"Pair".to_string(), seat.pair.to_string());
     at.insert(b"Half".to_string(), letter.to_string());
 
-    let mut url = c.base_url;
     if (!pair.opened) {
         p.state = SEALED;
         p.art = 0;
         url.append_utf8(b"/sealed.png");
-        at.insert(b"State".to_string(), b"Sealed".to_string());
+        at.insert(b"State".to_string(), b"Superposition".to_string());
     } else {
+        let mine = if (seat.half == 0) pair.safe_a else pair.safe_b;
         let safe = pair.safe_a && pair.safe_b;
         p.state = if (safe) SAFE else OBSERVED;
         p.art = pair.art;
+        // One image for the pair. Before the final form each half shows it with its own side lit:
+        // {art}a.png / {art}b.png, with a "p" once that half has its pass. Final form: {art}s.png.
         url.append_utf8(b"/");
         url.append((pair.art as u64).to_string());
-        url.append_utf8(if (p.half == 0) b"a" else b"b");
-        if (safe) url.append_utf8(b"s");
+        if (safe) {
+            url.append_utf8(b"s");
+        } else {
+            url.append_utf8(if (seat.half == 0) b"a" else b"b");
+            if (mine) url.append_utf8(b"p");
+        };
         url.append_utf8(b".png");
 
         let i = (pair.art as u64) * TRAIT_BYTES;
         let s = c.traits[i];
         let colours = c.traits[i + 3];
         at.insert(b"State".to_string(), (if (safe) b"Quantum Safe" else b"Observed").to_string());
+        at.insert(b"Pass".to_string(), (if (mine) b"Yes" else b"No").to_string());
         at.insert(b"Structure".to_string(), structure_name(s).to_string());
         at.insert(b"Core".to_string(), core_name(c.traits[i + 1]).to_string());
         at.insert(b"Scene".to_string(), scene_name(c.traits[i + 2]).to_string());
-        at.insert(b"Colour".to_string(), colour_name(colours, p.half).to_string());
-        at.insert(b"Twin Colour".to_string(), colour_name(colours, 1 - p.half).to_string());
-        at.insert(b"Form".to_string(), form_name(s, p.half).to_string());
+        at.insert(b"Colour".to_string(), colour_name(colours, seat.half).to_string());
+        at.insert(b"Partner Colour".to_string(), colour_name(colours, 1 - seat.half).to_string());
+        at.insert(b"Form".to_string(), form_name(s, seat.half).to_string());
         at.insert(b"Rare".to_string(), (if (s >= 8) b"Yes" else b"No").to_string());
     };
     p.image_url = url;
@@ -401,7 +519,7 @@ fun dress(c: &Collection, p: &mut Particle) {
 fun structure_name(i: u8): vector<u8> {
     if (i == 0) b"Atom" else if (i == 1) b"Cage" else if (i == 2) b"Crowned Rings"
     else if (i == 3) b"Tesseract" else if (i == 4) b"Helix" else if (i == 5) b"Pulsar"
-    else if (i == 6) b"Broken Orbit" else if (i == 7) b"Twin Core" else if (i == 8) b"The Hole"
+    else if (i == 6) b"Broken Orbit" else if (i == 7) b"Partner Core" else if (i == 8) b"The Hole"
     else b"The Box"
 }
 
@@ -441,7 +559,20 @@ public fun init_for_testing(ctx: &mut TxContext) { init(PAIRS {}, ctx) }
 public fun mark_safe_for_testing(c: &mut Collection, p: &mut Particle, holder: address) { mark_safe(c, p, holder) }
 
 #[test_only]
+public fun mint_for_testing(c: &mut Collection, payment: Coin<SUI>, count: u64, r: &Random, ctx: &mut TxContext) { mint(c, payment, count, r, ctx) }
+
+#[test_only]
+public fun settle_for_testing(cap: &AdminCap, c: &mut Collection, r: &Random, ctx: &mut TxContext) { settle(cap, c, r, ctx) }
+
+#[test_only]
 public fun open_for_testing(c: &mut Collection, p: &mut Particle, r: &Random, ctx: &mut TxContext) { open(c, p, r, ctx) }
 
 #[test_only]
 public fun remaining_for_testing(c: &Collection): u64 { c.remaining.length() }
+
+/// Jump the mint counter forward, as if that many more pieces had been minted and paired.
+#[test_only]
+public fun skip_ahead_for_testing(c: &mut Collection, minted: u64) {
+    assert!(minted >= c.minted && (minted - c.minted) % 2 == 0);
+    c.minted = minted;
+}

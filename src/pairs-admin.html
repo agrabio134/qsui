@@ -46,19 +46,19 @@ dialog::backdrop{background:rgba(1,6,18,.78)}
 <div class="warn">Connected: <b id="who">not connected</b></div>
 
 <section class="step" id="s1"><h2><span>1</span>Publish the contract</h2>
-<p>Puts the Entangled Pairs contract on Sui mainnet. 1,111 pairs, 50% of mint SUI to the QSUI buy-and-burn wallet, 50% to the team wallet.</p>
+<p>Puts Entangled Pairs v2 on Sui mainnet: 2,222 pieces, each one randomly entangled with another minter's, 1,111 images. 50% of mint SUI to the QSUI buy-and-burn wallet, 50% to the team wallet.</p>
 <button class="btn solid" id="pub-btn">Publish contract</button>
 <label>Ids: copy these and send them to Claude so the mint page can use them</label><pre id="ids">—</pre><button class="btn" id="copy">Copy ids</button></section>
 
 <section class="step" id="s2"><h2><span>2</span>Set up</h2>
-<p>Registers how wallets show the NFTs, loads and locks the 1,111 artworks (cannot be changed later), sets the art address and the two payout wallets.</p>
+<p>Registers how wallets show the NFTs, loads and locks the 1,111 artworks (v2 art) (cannot be changed later), sets the art address and the two payout wallets.</p>
 <label for="w-buy">QSUI buy-and-burn wallet (50%)</label><input id="w-buy" placeholder="0x…">
 <label for="w-team">Team wallet (50%)</label><input id="w-team" placeholder="0x…">
 <button class="btn solid" id="setup-btn" disabled>Set up</button></section>
 
 <section class="step" id="s3"><h2><span>3</span>Price &amp; sale</h2>
-<p>Stays closed until you open it. Opening sets the price for one pair (2 NFTs).</p>
-<label for="price">Price per pair, in SUI</label><input id="price" type="number" min="0" step="0.1" placeholder="e.g. 10">
+<p>Stays closed until you open it. Opening sets the price for one piece (one mint = one NFT).</p>
+<label for="price">Price per piece, in SUI</label><input id="price" type="number" min="0" step="0.1" placeholder="e.g. 5">
 <button class="btn go" id="open-btn" disabled>Set price &amp; open sale</button><button class="btn" id="close-btn" disabled>Close sale</button></section>
 
 <section class="step"><h2>Status</h2><div id="status">—</div><button class="btn" id="payout-btn" disabled>Pay out collected SUI</button></section>

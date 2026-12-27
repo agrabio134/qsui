@@ -12,7 +12,7 @@ let wallet = null, account = null, col = null, qty = 1, busy = false;
 const viewOnly = new URLSearchParams(location.search).get('view');   // look at any address without connecting
 
 $('home').href = CFG.site;
-$('heroA').src = $('heroB').src = `${CFG.artBase}/sealed.png`;
+$('heroA').src = `${CFG.artBase}/unpaired.png`; $('heroB').src = `${CFG.artBase}/sealed.png`;
 
 function say(text, kind = '') { $('msg').textContent = text; $('msg').className = kind; }
 
@@ -28,7 +28,9 @@ async function gql(query, variables = {}) {
 async function loadCollection() {
   const d = await gql('query($id:SuiAddress!){ object(address:$id){ asMoveObject{ contents{ json } } } }', { id: CFG.collection });
   col = d.object.asMoveObject.contents.json;
-  $('sMinted').textContent = `${col.minted} / 1,111`;
+  $('sMinted').textContent = `${col.minted} / 2,222`;
+  const w = (col.pool || []).length;
+  $('poolNote').textContent = w === 0 ? '' : w === 1 ? '1 particle is waiting for an entangled partner.' : `${w} particles are waiting for an entangled partner.`;
   $('sOpened').textContent = col.opened;
   $('sSafe').textContent = col.secured;
   $('sPrice').textContent = `${sui(col.price)} SUI`;
@@ -37,10 +39,10 @@ async function loadCollection() {
 
 function paintMint() {
   if (!col) return;
-  const left = 1111 - Number(col.minted), max = Math.max(1, Math.min(Number(col.max_per_tx), left));
+  const left = 2222 - Number(col.minted), max = Math.max(1, Math.min(Number(col.max_per_tx), left));
   qty = Math.min(qty, max);
   $('qty').textContent = qty;
-  $('qtyNote').textContent = qty === 1 ? 'pair (2 NFTs)' : `pairs (${qty * 2} NFTs)`;
+  $('qtyNote').textContent = qty === 1 ? 'particle' : 'particles';
   const b = $('mintBtn');
   if (left === 0) { b.textContent = 'Minted out'; b.disabled = true; }
   else if (!col.sale_open) { b.textContent = 'Mint is not open yet'; b.disabled = true; }
@@ -51,7 +53,11 @@ function paintMint() {
 
 const u64b64 = (n) => { const b = new Uint8Array(8); new DataView(b.buffer).setBigUint64(0, BigInt(n), true); return btoa(String.fromCharCode(...b)); };
 
-/** Every piece an address holds, with the real state of its pair and who holds its twin. */
+const idb64 = (id) => btoa(String.fromCharCode(...id.slice(2).match(/.{2}/g).map((h) => parseInt(h, 16))));
+
+/** Every piece an address holds, with the truth the collection holds about it: its pair, its half, the pair's
+    state and who holds its partner. A piece in a wallet can be behind (nobody else can edit it), so the page
+    never trusts the piece's own copy. */
 async function loadMine(addr) {
   const pieces = []; let after = null;
   do {
@@ -62,50 +68,66 @@ async function loadMine(addr) {
     after = o.pageInfo.hasNextPage ? o.pageInfo.endCursor : null;
   } while (after);
   if (!pieces.length) return [];
-  const table = col.pairs.id, pairs = [...new Set(pieces.map((p) => String(p.pair)))];
-  const pairState = {}, owner = {};
+  const seats = {}, pairState = {}, owner = {};
+  for (let i = 0; i < pieces.length; i += 20) {
+    const part = pieces.slice(i, i + 20);
+    const q = part.map((p, k) => `s${k}: address(address:"${col.seats.id}"){ dynamicField(name:{type:"0x2::object::ID", bcs:"${idb64(p.id)}"}){ value{ ... on MoveValue{ json } } } }`).join('\n');
+    const d = await gql(`{ ${q} }`);
+    part.forEach((p, k) => { seats[p.id] = d['s' + k]?.dynamicField?.value?.json || null; });
+  }
+  const pairs = [...new Set(Object.values(seats).filter(Boolean).map((s) => String(s.pair)))];
   for (let i = 0; i < pairs.length; i += 20) {
     const part = pairs.slice(i, i + 20);
-    const q = part.map((n) => `p${n}: address(address:"${table}"){ dynamicField(name:{type:"u64", bcs:"${u64b64(n)}"}){ value{ ... on MoveValue{ json } } } }`).join('\n');
+    const q = part.map((n) => `p${n}: address(address:"${col.pairs.id}"){ dynamicField(name:{type:"u64", bcs:"${u64b64(n)}"}){ value{ ... on MoveValue{ json } } } }`).join('\n');
     const d = await gql(`{ ${q} }`);
     for (const n of part) pairState[n] = d['p' + n]?.dynamicField?.value?.json;
   }
-  for (let i = 0; i < pieces.length; i += 20) {
-    const part = pieces.slice(i, i + 20);
-    const q = part.map((p, k) => `t${k}: object(address:"${p.twin}"){ owner{ __typename ... on AddressOwner{ address{ address } } } }`).join('\n');
+  const list = pieces.map((p) => {
+    const seat = seats[p.id], real = seat ? pairState[String(seat.pair)] || {} : {};
+    return { ...p, seat, real, half: seat ? seat.half : 0, pairNo: seat ? Number(seat.pair) : 0, partnerId: seat ? (seat.half === 0 ? real.b : real.a) : null };
+  });
+  const withPartner = list.filter((p) => p.partnerId);
+  for (let i = 0; i < withPartner.length; i += 20) {
+    const part = withPartner.slice(i, i + 20);
+    const q = part.map((p, k) => `t${k}: object(address:"${p.partnerId}"){ owner{ __typename ... on AddressOwner{ address{ address } } } }`).join('\n');
     const d = await gql(`{ ${q} }`);
     part.forEach((p, k) => { const o = d['t' + k]?.owner; owner[p.id] = o?.address?.address || (o ? 'held in a kiosk or contract' : null); });
   }
-  return pieces.map((p) => ({ ...p, real: pairState[String(p.pair)] || {}, twinOwner: owner[p.id] }))
-    .sort((x, y) => Number(x.pair) - Number(y.pair) || x.half - y.half);
+  return list.map((p) => ({ ...p, partnerOwner: owner[p.id] })).sort((x, y) => (x.pairNo || 1e9) - (y.pairNo || 1e9) || x.half - y.half);
 }
 
-function picture(p) {
-  if (!p.real.opened) return `${CFG.artBase}/sealed.png`;
-  const safe = p.real.safe_a && p.real.safe_b;
-  return `${CFG.artBase}/${p.real.art}${p.half === 0 ? 'a' : 'b'}${safe ? 's' : ''}.png`;
+/** The file a piece should be showing, from the truth. One image for the pair: each half shows it with its
+    own side lit (a / b, plus p once that half has its pass); the final form is the same file for both. */
+function file(p) {
+  if (!p.seat) return 'unpaired.png';
+  if (!p.real.opened) return 'sealed.png';
+  if (p.real.safe_a && p.real.safe_b) return `${p.real.art}s.png`;
+  const mine = p.half === 0 ? p.real.safe_a : p.real.safe_b;
+  return `${p.real.art}${p.half === 0 ? 'a' : 'b'}${mine ? 'p' : ''}.png`;
 }
+const picture = (p) => `${CFG.artBase}/${file(p)}`;
 
 function card(p, me) {
   const el = document.createElement('div');
-  const opened = !!p.real.opened, safe = opened && p.real.safe_a && p.real.safe_b;
-  const stale = opened && (p.state === 0 || (safe && p.state !== 2));       // the piece itself has not caught up with its pair
-  const mySafe = p.half === 0 ? p.real.safe_a : p.real.safe_b;
+  const paired = !!p.seat, opened = paired && !!p.real.opened, safe = opened && p.real.safe_a && p.real.safe_b;
+  const stale = !(p.image_url || '').endsWith('/' + file(p));               // the piece itself has not caught up with the truth
+  const mySafe = opened && (p.half === 0 ? p.real.safe_a : p.real.safe_b);
   el.className = 'px card' + (safe ? ' safe' : '');
   const img = document.createElement('img'); img.src = picture(p); img.alt = p.name; img.loading = 'lazy';
-  const h = document.createElement('h3'); h.textContent = p.name;
+  const h = document.createElement('h3'); h.textContent = paired ? `Entangled Pair #${p.pairNo} ${p.half === 0 ? 'A' : 'B'}` : 'Unpaired';
   const traits = Object.fromEntries((p.attributes?.contents || []).map((x) => [x.key, x.value]));
   const line = document.createElement('p');
-  if (!opened) line.textContent = 'Sealed. Whoever opens first decides both.';
-  else if (p.state === 0) { line.textContent = 'Your twin was opened. This piece is decided.'; line.className = 'hot'; }
+  if (!paired) line.textContent = 'Unpaired. Waiting for an entangled partner: a later mint will be entangled with it at random.';
+  else if (!opened) line.textContent = 'Entangled, in superposition. Whoever observes first decides both.';
+  else if (stale && p.state < 2) { line.textContent = 'Your entangled partner observed. This pair is decided.'; line.className = 'hot'; }
   else line.textContent = [traits.Structure, traits.Core, traits.Scene, traits.Colour, traits.Form].filter(Boolean).join(' / ');
   const tw = document.createElement('p');
-  tw.textContent = !p.twinOwner ? 'Twin: not found' : p.twinOwner === me ? 'Twin: you hold it' : p.twinOwner.startsWith('0x') ? `Twin held by ${short(p.twinOwner)}` : `Twin: ${p.twinOwner}`;
+  tw.textContent = !paired ? 'Partner: none yet' : !p.partnerOwner ? 'Partner: not found' : p.partnerOwner === me ? 'Partner: you hold it' : p.partnerOwner.startsWith('0x') ? `Partner: ${short(p.partnerOwner)}` : `Partner: ${p.partnerOwner}`;
   const row = document.createElement('div'); row.className = 'row';
   const add = (text, cls, fn) => { const b = document.createElement('button'); b.className = 'btn sm ' + cls; b.textContent = text; b.onclick = fn; row.append(b); return b; };
   if (wallet && account?.address === me) {
-    if (!opened) add('Open', 'pri', () => act('open', p));
-    else if (stale) add(safe ? 'Show gold form' : 'Reveal', safe ? 'gold' : 'pri', () => act('sync', p));
+    if (paired && !opened) add('Observe', 'pri', () => act('open', p));
+    else if (stale) add(safe ? 'Show final form' : 'Reveal', safe ? 'gold' : 'pri', () => act('sync', p));
     if (opened && !mySafe && CFG.checker) add('Go quantum safe', 'gold', () => act('pass', p));
     add('Send', '', () => openSend(p));
   }
@@ -165,8 +187,9 @@ async function restore() {
 
 /* ---------- sending transactions ---------- */
 
-const ABORTS = { 1: 'The mint is not open.', 2: 'That is more pairs than one mint allows.', 3: 'Not enough pairs left for that.', 4: 'The payment did not match the price. Refresh and try again.',
-  8: 'Open the piece first.', 9: 'The checker did not approve that pass.', 10: 'The quantum-safe step is not switched on yet.' };
+const ABORTS = { 1: 'The mint is not open.', 2: 'That is more than one mint allows.', 3: 'Not that many left.', 4: 'The payment did not match the price. Refresh and try again.',
+  8: 'Observe it first.', 9: 'The checker did not approve that pass.', 10: 'The quantum-safe step is not switched on yet.',
+  13: 'This particle has no entangled partner yet.' };
 
 async function send(tx, waiting) {
   if (!wallet || !account) { chooseWallet(); return null; }
@@ -195,12 +218,12 @@ async function mint() {
   await loadCollection();                                   // price can change; always pay the live one
   const tx = new Transaction();
   const [pay] = tx.splitCoins(tx.gas, [BigInt(col.price) * BigInt(qty)]);
-  tx.moveCall({ target: `${CFG.pkg}::pairs::mint`, arguments: [tx.object(CFG.collection), pay, tx.pure.u64(qty)] });
+  tx.moveCall({ target: `${CFG.pkg}::pairs::mint`, arguments: [tx.object(CFG.collection), pay, tx.pure.u64(qty), tx.object.random()] });
   const before = Number(col.minted);
   if (!(await send(tx, 'Minting'))) return;
   for (let t = 0; t < 12; t++) { await loadCollection(); if (Number(col.minted) > before) break; await new Promise((r) => setTimeout(r, 1000)); }
   await paintMine();
-  say(`Done. ${qty * 2} sealed pieces are in your wallet. Open one, or send one to someone first.`, 'good');
+  say(qty === 1 ? 'Done. Your particle is in your wallet. If it is entangled, you can observe it. If it is unpaired, it is waiting for a partner.' : `Done. ${qty} particles are in your wallet. The entangled ones can be observed. The unpaired ones are waiting for a partner.`, 'good');
   $('mineBox').scrollIntoView({ behavior: 'smooth' });
 }
 
@@ -219,19 +242,19 @@ async function act(kind, p) {
     } catch (e) { return say(e.message || 'The checker did not answer.', 'bad'); }
     tx.moveCall({ target: `${CFG.pkg}::pairs::show_pass`, arguments: [tx.object(CFG.collection), tx.object(p.id), tx.pure.vector('u8', pass)] });
   }
-  if (!(await send(tx, kind === 'open' ? 'Opening' : 'Confirming'))) return;
-  const want = (x) => kind === 'open' || kind === 'sync' ? x.state !== p.state : true;
+  if (!(await send(tx, kind === 'open' ? 'Observing' : 'Confirming'))) return;
+  const want = (x) => x.state !== p.state || x.image_url !== p.image_url;
   for (let t = 0; t < 12; t++) {
     const list = await paintMine().catch(() => null);
     if (list?.find((x) => x.id === p.id && want(x))) break;
     await new Promise((r) => setTimeout(r, 1000));
   }
   await loadCollection();
-  say(kind === 'open' ? 'Opened. Both halves of this pair are now decided.' : kind === 'pass' ? 'Pass recorded for this half.' : 'Up to date.', 'good');
+  say(kind === 'open' ? 'Observed. Both halves of this pair are now decided.' : kind === 'pass' ? 'Pass recorded for this half.' : 'Up to date.', 'good');
 }
 
 let sending = null;
-function openSend(p) { sending = p; $('sendWhat').textContent = p.name; $('sendTo').value = ''; $('send').showModal(); }
+function openSend(p) { sending = p; $('sendWhat').textContent = p.seat ? `Entangled Pair #${p.pairNo} ${p.half === 0 ? 'A' : 'B'}` : 'Unpaired particle'; $('sendTo').value = ''; $('send').showModal(); }
 $('sendGo').onclick = async () => {
   const to = $('sendTo').value.trim().toLowerCase();
   if (!/^0x[0-9a-f]{64}$/.test(to)) { $('sendWhat').textContent = 'That is not a full Sui address (0x and 64 characters).'; return; }
@@ -240,7 +263,7 @@ $('sendGo').onclick = async () => {
   tx.transferObjects([tx.object(sending.id)], to);
   if (!(await send(tx, 'Sending'))) return;
   for (let t = 0; t < 12; t++) { const list = await paintMine().catch(() => null); if (list && !list.find((x) => x.id === sending.id)) break; await new Promise((r) => setTimeout(r, 1000)); }
-  say(`Sent ${sending.name} to ${short(to)}.`, 'good');
+  say(`Sent to ${short(to)}.`, 'good');
 };
 
 /* ---------- start ---------- */
@@ -251,7 +274,7 @@ $('more').onclick = () => { qty += 1; paintMint(); };
 $('mintBtn').onclick = () => mint();
 if (!CFG.collection) {   // contract not published yet
   $('mintBtn').textContent = 'Mint is not open yet'; $('mintBtn').disabled = true;
-  $('sMinted').textContent = '0 / 1,111'; $('sOpened').textContent = '0'; $('sSafe').textContent = '0'; $('sPrice').textContent = 'Soon';
+  $('sMinted').textContent = '0 / 2,222'; $('sOpened').textContent = '0'; $('sSafe').textContent = '0'; $('sPrice').textContent = 'Soon';
   say('The contract is being deployed. Follow @QsuiOne for the mint date.');
 } else { try { await loadCollection(); } catch (e) { say('Could not read the collection. Refresh in a moment.', 'bad'); } }
 if (viewOnly) paintMine().catch(() => {});

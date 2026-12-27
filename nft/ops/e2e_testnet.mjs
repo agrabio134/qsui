@@ -1,4 +1,5 @@
-/* Testnet run of the whole life of a pair: publish, set up, mint, open, sync the twin, quantum-safe pass, payout.
+/* Testnet run of the whole life of a pair: publish, set up, mint single pieces, random pairing, observe,
+ * sync the partner, quantum-safe passes, settle the pool, payout.
  *   KEY_ADDRESS=0x... node e2e_testnet.mjs
  */
 import { Transaction } from '@mysten/sui/transactions';
@@ -33,71 +34,92 @@ tx.moveCall({ target: `${pkg}::pairs::lock_traits`, arguments: [A(), C()] });
 tx.moveCall({ target: `${pkg}::pairs::set_base_url`, arguments: [A(), C(), tx.pure.string('https://example.test/art')] });
 tx.moveCall({ target: `${pkg}::pairs::set_checker`, arguments: [A(), C(), tx.pure.vector('u8', [...checker.getPublicKey().toRawBytes()])] });
 tx.moveCall({ target: `${pkg}::pairs::set_price`, arguments: [A(), C(), tx.pure.u64(10_000_000n)] });   // 0.01 test SUI
+tx.moveCall({ target: `${pkg}::pairs::set_pool_target`, arguments: [A(), C(), tx.pure.u64(2)] });      // matching starts once 2 are waiting
 tx.moveCall({ target: `${pkg}::pairs::set_sale`, arguments: [A(), C(), tx.pure.bool(true)] });
 await run(tx, kp);
-console.log('set up: traits loaded and locked, sale open');
+console.log('set up: traits loaded and locked, pool of 2, sale open');
 
-tx = new Transaction();
-let [pay] = tx.splitCoins(tx.gas, [20_000_000n]);
-tx.moveCall({ target: `${pkg}::pairs::mint`, arguments: [tx.object(col), pay, tx.pure.u64(2)] });
-t = await run(tx, kp);
-const pieces = created(t, '::pairs::Particle');
-ok(pieces.length === 4, 'minting 2 pairs gave 4 pieces');
-const all = await Promise.all(pieces.map((id) => read(id)));
-const p1 = all.map((p, i) => ({ ...p, id: pieces[i] })).filter((p) => String(p.pair) === '1').sort((x, y) => x.half - y.half);
-ok(p1.length === 2 && p1[0].twin === p1[1].id && p1[1].twin === p1[0].id, 'the two halves of pair 1 point at each other');
-ok(p1[0].image_url.endsWith('/sealed.png') && p1[0].state === 0, 'they start sealed');
+const v = (x) => String(x?.value ?? x);
+const partnerOf = (p) => (p.partner && typeof p.partner === 'object' ? (p.partner.vec?.[0] ?? p.partner.some ?? null) : p.partner) || null;
+const mint = async (n) => {
+  const tx = new Transaction();
+  const [pay] = tx.splitCoins(tx.gas, [10_000_000n * BigInt(n)]);
+  tx.moveCall({ target: `${pkg}::pairs::mint`, arguments: [tx.object(col), pay, tx.pure.u64(n), tx.object.random()] });
+  return created(await run(tx, kp), '::pairs::Particle');
+};
+const call = async (fn, ...args) => { const tx = new Transaction(); tx.moveCall({ target: `${pkg}::pairs::${fn}`, arguments: args.map((a) => a(tx)) }); return run(tx, kp); };
+const O = (id) => (tx) => tx.object(id), RND = (tx) => tx.object.random();
+const refusedFor = async (f) => { try { await f(); return false; } catch (e) { return true; } };
 
-tx = new Transaction();
-tx.moveCall({ target: `${pkg}::pairs::open`, arguments: [tx.object(col), tx.object(p1[0].id), tx.object.random()] });
-t = await run(tx, kp);
-let a = await read(p1[0].id, (o) => o.state === 1), b = await read(p1[1].id);
-console.log('  opened:', a.name, a.image_url, JSON.stringify(a.attributes));
-ok(a.state === 1, 'half A shows as observed');
-ok(b.state === 0, 'half B still looks sealed until it is synced');
-tx = new Transaction();
-tx.moveCall({ target: `${pkg}::pairs::sync`, arguments: [tx.object(col), tx.object(p1[1].id)] });
-await run(tx, kp);
-b = await read(p1[1].id, (o) => o.state === 1);
-ok(b.state === 1 && b.art === a.art, 'after sync half B has the same artwork number as A');
-ok(b.image_url === a.image_url.replace(/a\.png$/, 'b.png'), 'and its own picture: ' + b.image_url);
+const first = await mint(2);
+ok(first.length === 2, 'minting 2 gave 2 pieces');
+let w = await Promise.all(first.map((id) => read(id)));
+ok(w.every((p) => p.state === 0 && String(p.pair) === '0' && partnerOf(p) === null), 'both are unpaired: no pair, no partner');
+ok(w[0].image_url.endsWith('/unpaired.png'), 'unpaired picture: ' + w[0].image_url);
+ok(await refusedFor(() => call('open', O(col), O(first[0]), RND)), 'an unpaired piece cannot be observed');
+
+const [mine] = await mint(1);
+let b = await read(mine, (o) => o.state === 1);
+const partner = partnerOf(b);
+ok(b.state === 1 && String(b.pair) === '1' && b.half === 1, 'the third mint was entangled straight away, as half B of pair 1');
+ok(first.includes(partner), 'its partner is one of the two that were waiting: ' + partner);
+ok(b.image_url.endsWith('/sealed.png'), 'sealed, in superposition');
+let a = await read(partner);
+ok(a.state === 0, 'the partner still looks unpaired in its wallet until it is synced');
+await call('sync', O(col), O(partner));
+a = await read(partner, (o) => o.state === 1);
+ok(a.state === 1 && a.half === 0 && partnerOf(a) === mine, 'after sync the partner shows pair 1, half A, pointing back');
+
+await call('open', O(col), O(mine), RND);
+b = await read(mine, (o) => o.state === 2);
+console.log('  observed:', b.name, b.image_url, JSON.stringify(b.attributes));
+ok(b.state === 2 && b.image_url.endsWith(`/${b.art}b.png`), 'half B observed, its side lit');
+a = await read(partner);
+ok(a.state === 1, 'half A still looks sealed until it is synced');
+await call('sync', O(col), O(partner));
+a = await read(partner, (o) => o.state === 2);
+ok(a.state === 2 && a.art === b.art && a.image_url.endsWith(`/${a.art}a.png`), 'after sync half A has the same artwork, its own side lit: ' + a.image_url);
 
 // quantum-safe pass, signed by the checker key
 const pass = async (piece) => [...await checker.sign(passMessage(col, piece, me))];
+const P = (bytes) => (tx) => tx.pure.vector('u8', bytes);
+await call('show_pass', O(col), O(partner), P(await pass(partner)));
+a = await read(partner, (o) => (o.image_url || '').endsWith('ap.png'));
+ok(a.state === 2 && a.image_url.endsWith(`/${a.art}ap.png`), 'one pass alone does not secure the pair; half A shows its pass mark');
+const crossed = await pass(partner);
+ok(await refusedFor(() => call('show_pass', O(col), O(mine), P(crossed))), 'a pass for another piece is refused');
 tx = new Transaction();
-tx.moveCall({ target: `${pkg}::pairs::show_pass`, arguments: [tx.object(col), tx.object(p1[0].id), tx.pure.vector('u8', await pass(p1[0].id))] });
+tx.moveCall({ target: `${pkg}::pairs::show_pass`, arguments: [tx.object(col), tx.object(mine), tx.pure.vector('u8', await pass(mine))] });
+tx.moveCall({ target: `${pkg}::pairs::sync`, arguments: [tx.object(col), tx.object(partner)] });
 await run(tx, kp);
-await new Promise((r) => setTimeout(r, 6000)); a = await read(p1[0].id);
-ok(a.state === 1, 'one pass alone does not secure the pair');
-let refused = false;
-try {
-  tx = new Transaction();   // a pass made for piece A must not work on piece B
-  tx.moveCall({ target: `${pkg}::pairs::show_pass`, arguments: [tx.object(col), tx.object(p1[1].id), tx.pure.vector('u8', await pass(p1[0].id))] });
-  await run(tx, kp);
-} catch (e) { refused = true; }
-ok(refused, 'a pass for another piece is refused');
-tx = new Transaction();
-tx.moveCall({ target: `${pkg}::pairs::show_pass`, arguments: [tx.object(col), tx.object(p1[1].id), tx.pure.vector('u8', await pass(p1[1].id))] });
-tx.moveCall({ target: `${pkg}::pairs::sync`, arguments: [tx.object(col), tx.object(p1[0].id)] });
-await run(tx, kp);
-a = await read(p1[0].id, (o) => o.state === 2); b = await read(p1[1].id, (o) => o.state === 2);
-ok(a.state === 2 && b.state === 2, 'both passes in: both halves are quantum safe');
-ok(a.image_url.endsWith('as.png') && b.image_url.endsWith('bs.png'), 'gold pictures: ' + a.image_url);
+a = await read(partner, (o) => o.state === 3); b = await read(mine, (o) => o.state === 3);
+ok(a.state === 3 && b.state === 3, 'both passes in: both halves are quantum safe');
+ok(a.image_url === b.image_url && a.image_url.endsWith(`/${a.art}s.png`), 'both show the same final image: ' + a.image_url);
 
-let c = await read(col, (o) => String(o.minted) === '2');
-ok(String(c.for_qsui.value ?? c.for_qsui) === '20000000', 'all 0.02 SUI is held for the QSUI buy (not bonded yet)');
+// one more joins the pool, then the sale closes and the pool is settled
+const [late] = await mint(1);
+let c = await read(col, (o) => String(o.minted) === '4');
+ok(c.pool.length === 2 && String(c.paired) === '1', '4 minted: 1 pair, 2 waiting');
+tx = new Transaction();
+tx.moveCall({ target: `${pkg}::pairs::set_sale`, arguments: [tx.object(cap), tx.object(col), tx.pure.bool(false)] });
+tx.moveCall({ target: `${pkg}::pairs::settle`, arguments: [tx.object(cap), tx.object(col), tx.object.random()] });
+await run(tx, kp);
+c = await read(col, (o) => String(o.paired) === '2');
+ok(c.pool.length === 0 && String(c.paired) === '2', 'settle paired the two that were waiting');
+await call('sync', O(col), O(late));
+const l = await read(late, (o) => o.state === 1);
+ok(String(l.pair) === '2' && first.includes(partnerOf(l)), 'the late piece is in pair 2 with the other early one');
+
+ok(v(c.for_qsui) === '40000000', 'all 0.04 SUI is held for the QSUI buy (not bonded yet)');
 tx = new Transaction();
 tx.moveCall({ target: `${pkg}::pairs::set_bonded`, arguments: [tx.object(cap), tx.object(col)] });
-[pay] = tx.splitCoins(tx.gas, [10_000_000n]);
-tx.moveCall({ target: `${pkg}::pairs::mint`, arguments: [tx.object(col), pay, tx.pure.u64(1)] });
+tx.moveCall({ target: `${pkg}::pairs::set_sale`, arguments: [tx.object(cap), tx.object(col), tx.pure.bool(true)] });
 await run(tx, kp);
-c = await read(col, (o) => String(o.minted) === '3');
-const v = (x) => String(x.value ?? x);
-ok(v(c.for_qsui) === '25000000' && v(c.for_one_burn) === '2500000' && v(c.for_contest) === '2500000', 'after bonding a mint splits 50 / 25 / 25');
-tx = new Transaction();
-tx.moveCall({ target: `${pkg}::pairs::payout`, arguments: [tx.object(col)] });
-await run(tx, kp);
-c = await read(col, (o) => String(o.for_qsui.value ?? o.for_qsui) === '0');
+const pieces = [...first, mine, late, ...(await mint(1))];
+c = await read(col, (o) => String(o.minted) === '5');
+ok(v(c.for_qsui) === '45000000' && v(c.for_one_burn) === '2500000' && v(c.for_contest) === '2500000', 'after bonding a mint splits 50 / 25 / 25');
+await call('payout', O(col));
+c = await read(col, (o) => v(o.for_qsui) === '0');
 ok(v(c.for_qsui) === '0' && v(c.for_one_burn) === '0' && v(c.for_contest) === '0', 'payout emptied all three');
 
 writeFileSync('testnet.json', JSON.stringify({ pkg, col, cap, pieces, checkerPublicKey: Buffer.from(checker.getPublicKey().toRawBytes()).toString('hex'), checkerSecret: checker.getSecretKey() }, null, 2));

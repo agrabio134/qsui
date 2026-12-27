@@ -4,10 +4,12 @@
  *   node setup.mjs display                       register name + picture for wallets and markets (once)
  *   node setup.mjs traits                        load ../art/traits.bin and lock it (once, cannot be undone)
  *   node setup.mjs url https://.../art           where the pictures are hosted (no trailing slash)
- *   node setup.mjs wallets 0xQSUI_BUY_BURN 0xTEAM   mint SUI splits 50 / 50 between them
+ *   node setup.mjs wallets 0xQSUI_BUY_BURN 0xTEAM   mint SUI splits 50 / 50
  *   node setup.mjs checker <64 hex public key>   switch on the quantum-safe step
- *   node setup.mjs price 10                      SUI for one pair
+ *   node setup.mjs price 5                       SUI for one mint (one particle, half of a pair)
+ *   node setup.mjs pool 20                       how many unpaired particles wait before random matching starts (1 to 100)
  *   node setup.mjs sale open|closed
+ *   node setup.mjs settle                        sale must be closed: pair up whoever is still waiting, at random
  *   node setup.mjs payout                        send collected SUI to the two wallets (anyone can)
  *   node setup.mjs status
  * Run with NET=mainnet SUI_KEY=suiprivkey... (the wallet that holds the AdminCap).
@@ -26,7 +28,7 @@ const hex = (s) => [...Buffer.from(s.replace(/^0x/, ''), 'hex')];
 if (cmd === 'status' || !cmd) {
   const c = await read(D.collection);
   const v = (x) => Number(x.value ?? x) / 1e9;
-  console.log({ minted: c.minted, opened: c.opened, quantumSafe: c.secured, priceSUI: Number(c.price) / 1e9, saleOpen: c.sale_open,
+  console.log({ minted: `${c.minted} of 2222`, pairs: c.paired, waitingForPartner: (c.pool || []).length, poolTarget: c.pool_target, observed: c.opened, quantumSafe: c.secured, priceSUI: Number(c.price) / 1e9, saleOpen: c.sale_open,
     traitsLocked: c.traits_locked, artUrl: c.base_url, checkerSet: (c.checker || '').length > 0,
     waiting: { qsuiBuyBurn: v(c.for_qsui), team: v(c.for_team) },
     wallets: { qsuiBuyBurn: c.qsui_wallet, team: c.team_wallet } });
@@ -42,6 +44,8 @@ else if (cmd === 'wallets') { if (a.length !== 2 || !a.every((x) => /^0x[0-9a-f]
 else if (cmd === 'checker') { if (!/^[0-9a-f]{64}$/.test(a[0] || '')) throw new Error('give the 64 character public key'); call('set_checker', cap(), col(), tx.pure.vector('u8', hex(a[0]))); }
 else if (cmd === 'price') { if (!(Number(a[0]) > 0)) throw new Error('give a price in SUI'); call('set_price', cap(), col(), tx.pure.u64(BigInt(Math.round(Number(a[0]) * 1e9)))); }
 else if (cmd === 'sale') { if (!['open', 'closed'].includes(a[0])) throw new Error('open or closed'); call('set_sale', cap(), col(), tx.pure.bool(a[0] === 'open')); }
+else if (cmd === 'pool') { const n = Number(a[0]); if (!(n >= 1 && n <= 100)) throw new Error('give a number from 1 to 100'); call('set_pool_target', cap(), col(), tx.pure.u64(BigInt(n))); }
+else if (cmd === 'settle') call('settle', cap(), col(), tx.object.random());
 else if (cmd === 'payout') call('payout', col());
 else throw new Error('unknown command: ' + cmd);
 const t = await run(tx, signer());

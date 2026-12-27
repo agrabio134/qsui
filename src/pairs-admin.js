@@ -6,8 +6,8 @@ import { wallet, chooseWallet, disconnect, autoReconnect, onWallet, signAndExecu
 import { $, $$, esc, short, toast } from "./util.js";
 
 const client = new SuiGraphQLClient({ url: CONFIG.GRAPHQL_URL, network: CONFIG.NETWORK });
-const ART = "https://entangled-art-8795f8fa.pages.dev";
-const LS = "qsui-pairs-deploy";
+const ART = "https://entangled-art-8795f8fa.pages.dev/v2";
+const LS = "qsui-pairs-deploy-v2";
 let D = {};          // { pkg, collection, cap, publisher }
 let col = null;      // collection json
 
@@ -146,7 +146,7 @@ function render() {
   $("#payout-btn").disabled = !pub;
   $("#ids").textContent = pub ? JSON.stringify({ pkg: D.pkg, collection: D.collection, cap: D.cap, publisher: D.publisher, digest: D.digest }, null, 1) : "—";
   $("#status").innerHTML = col
-    ? `Minted <b>${col.minted} / 1,111</b> · Opened <b>${col.opened}</b> · Quantum safe <b>${col.secured}</b><br>Price <b>${sui(col.price)} SUI</b> · Sale <b>${col.sale_open ? "OPEN" : "closed"}</b> · Traits ${col.traits_locked ? "locked ✔" : "not loaded"}<br>Waiting: buy-burn <b>${sui(col.for_qsui)} SUI</b> · team <b>${sui(col.for_team)} SUI</b><br>Wallets: buy-burn ${esc(short(col.qsui_wallet || ""))} · team ${esc(short(col.team_wallet || ""))}<br>Art: ${esc(col.base_url || "not set")}`
+    ? `Minted <b>${col.minted} / 2,222</b> · Pairs <b>${col.paired}</b> · Waiting for partner <b>${(col.pool || []).length}</b> · Observed <b>${col.opened}</b> · Quantum safe <b>${col.secured}</b><br>Price <b>${sui(col.price)} SUI per piece</b> · Sale <b>${col.sale_open ? "OPEN" : "closed"}</b> · Traits ${col.traits_locked ? "locked ✔" : "not loaded"}<br>Waiting: buy-burn <b>${sui(col.for_qsui)} SUI</b> · team <b>${sui(col.for_team)} SUI</b><br>Wallets: buy-burn ${esc(short(col.qsui_wallet || ""))} · team ${esc(short(col.team_wallet || ""))}<br>Art: ${esc(col.base_url || "not set")}`
     : pub ? "Reading…" : "Not published yet.";
 }
 async function refresh() { try { await readCollection(); } catch (e) { console.warn(e); } render(); }

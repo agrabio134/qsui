@@ -545,12 +545,107 @@ def sheet():
     im.save(HERE / 'sheet.png'); print('sheet ok')
 
 
+# ---------------- v2: one image for the pair ----------------
+def dim(im, x0, x1):
+    """Fade one side: the half that belongs to the partner."""
+    px = im.load()
+    for x in range(x0, x1):
+        for y in range(N):
+            r, g, b = px[x, y][:3]; m = (r * 3 + g * 6 + b) // 10
+            px[x, y] = tuple(int((c * 0.45 + m * 0.55) * 0.34) for c in (r, g, b))
+
+
+def pass_mark(im, side):
+    """Gold corners and a small tick on the side that has shown its pass."""
+    d = ImageDraw.Draw(im); g, h = GOLD['line'], GOLD['hot']
+    x0, sx = ((1, 1), (62, -1))[side]
+    for y0, sy in ((1, 1), (62, -1)):
+        d.line([(x0, y0), (x0 + 7 * sx, y0)], fill=g); d.line([(x0, y0), (x0, y0 + 7 * sy)], fill=g)
+        d.point((x0 + sx, y0 + sy), fill=h)
+    bx = 5 if side == 0 else 52
+    for k, (dx, dy) in enumerate(((0, 2), (1, 3), (2, 4), (3, 3), (4, 2), (5, 1), (6, 0))):
+        d.point((bx + dx, 53 + dy), fill=h); d.point((bx + dx, 54 + dy), fill=g)
+
+
+def joined(row, art_id, view, passed=False, safe=False):
+    """The pair's one image: left half in A's colour, right half in B's.
+    view 0 / 1 = whose piece this is; their side is lit and the partner's is faded.
+    safe = final form, both sides lit, gold guard and lock."""
+    a = piece(row, art_id, 0, safe); b = piece(row, art_id, 1, safe)
+    im = a.copy(); im.paste(b.crop((N // 2, 0, N, N)), (N // 2, 0))
+    if safe:
+        return im
+    if view == 0:
+        dim(im, N // 2, N)
+    else:
+        dim(im, 0, N // 2)
+    if passed:
+        pass_mark(im, view)
+    return im
+
+
+def unpaired():
+    """A piece with no partner yet: one particle, one empty place."""
+    p = GREY; im = scene_grid(p, 3); d = ImageDraw.Draw(im); px = im.load(); r = random.Random(12)
+    for _ in range(170):
+        put(px, r.randrange(N), r.randrange(48), r.choice((p['c1'], p['c2'], p['c0'])))
+    d.ellipse([12, 20, 26, 34], fill=p['c1'], outline=p['hot']); d.ellipse([16, 24, 22, 30], fill=(120, 190, 255)); d.rectangle([18, 26, 20, 28], fill=p['hot'])
+    for k in range(0, 360, 30):
+        x = 44 + 7 * math.cos(math.radians(k)); y = 27 + 7 * math.sin(math.radians(k))
+        px[int(round(x)), int(round(y))] = p['line']
+    for x in range(28, 36, 2):
+        px[x, 27] = p['c2']
+    return im
+
+
+def render2(lo, hi, S=12):
+    rows = build_set(); out = HERE / 'out2'; out.mkdir(exist_ok=True)
+    save = lambda im, name: upscale(im, S).save(out / name, compress_level=3)
+    save(sealed(), 'sealed.png'); save(unpaired(), 'unpaired.png')
+    for i in range(lo, hi):
+        for view in (0, 1):
+            for passed in (False, True):
+                save(joined(rows[i], i, view, passed), f"{i}{'ab'[view]}{'p' if passed else ''}.png")
+        save(joined(rows[i], i, 0, safe=True), f"{i}s.png")
+        if i % 50 == 0:
+            print(i, flush=True)
+
+
+def sheet2():
+    rows = build_set(); CS = 5; C = N * CS
+    show = [7, next(i for i, r in enumerate(rows) if r[0] == 1), next(i for i, r in enumerate(rows) if r[0] == 4),
+            next(i for i, r in enumerate(rows) if r[0] == RARE_HOLE), next(i for i, r in enumerate(rows) if r[0] == RARE_BOX)]
+    cols = ['YOUR PIECE (A)', 'PARTNER PIECE (B)', 'A HAS ITS PASS', 'BOTH: FINAL FORM']
+    W = 70 + 4 * (C + 24) + 46; H = 330 + len(show) * (C + 60) + 40
+    im = Image.new('RGB', (W, H), (3, 6, 24)); d = ImageDraw.Draw(im)
+    d.text((70, 44), "ENTANGLED PAIRS", font=font(60, True), fill=(235, 248, 255))
+    d.text((72, 116), "TWO PIECES / TWO OWNERS / ONE IMAGE", font=font(22), fill=(110, 200, 255))
+    im.paste(upscale(unpaired(), 3), (70, 160)); d.text((70 + N * 3 + 14, 170), "UNPAIRED", font=font(20, True), fill=(235, 248, 255))
+    d.text((70 + N * 3 + 14, 198), "NO PARTNER YET", font=font(15), fill=(150, 175, 225))
+    im.paste(upscale(sealed(), 3), (640, 160)); d.text((640 + N * 3 + 14, 170), "ENTANGLED", font=font(20, True), fill=(235, 248, 255))
+    d.text((640 + N * 3 + 14, 198), "IN SUPERPOSITION", font=font(15), fill=(150, 175, 225))
+    for k, t in enumerate(cols):
+        d.text((70 + k * (C + 24), 380), t, font=font(17, True), fill=(255, 222, 130) if k == 3 else (235, 248, 255))
+    for n, i in enumerate(show):
+        y0 = 410 + n * (C + 60); row = rows[i]
+        pics = [joined(row, i, 0), joined(row, i, 1), joined(row, i, 0, True), joined(row, i, 0, safe=True)]
+        for k, pic in enumerate(pics):
+            im.paste(upscale(pic, CS), (70 + k * (C + 24), y0))
+        d.text((70, y0 + C + 8), f"ART {i:04d}  {STRUCTURES[row[0]].upper()}" + ("  RARE" if row[0] >= RARE_HOLE else ""), font=font(16), fill=(150, 175, 225))
+    im = im.crop((0, 0, W, 410 + len(show) * (C + 60)));  im.save(HERE / 'sheet2.png'); print('sheet2 ok', im.size)
+
+
 if __name__ == '__main__':
     cmd = sys.argv[1] if len(sys.argv) > 1 else 'manifest'
     if cmd == 'manifest':
         manifest()
     elif cmd == 'sheet':
         sheet()
+    elif cmd == 'sheet2':
+        sheet2()
+    elif cmd == 'render2':
+        lo, hi = (int(sys.argv[2]), int(sys.argv[3])) if len(sys.argv) > 3 else (0, PAIRS)
+        render2(lo, hi)
     elif cmd == 'render':
         lo, hi = (int(sys.argv[2]), int(sys.argv[3])) if len(sys.argv) > 3 else (0, PAIRS)
         render(lo, hi)
