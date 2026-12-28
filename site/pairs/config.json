@@ -2,8 +2,8 @@
  "network": "mainnet",
  "chain": "sui:mainnet",
  "gql": "https://graphql.mainnet.sui.io/graphql",
- "pkg": "",
- "collection": "",
+ "pkg": "0x445c404b5d94e3cdcf99fbdbbb9d8815fdf015afaa91faf25c0c41b501a796bf",
+ "collection": "0xf2fea217511a78c29903dfdfe62586cf0213b3cf458905bc890d40c9f294af8b",
  "artBase": "https://entangled-art-8795f8fa.pages.dev/v2",
  "checker": "",
  "site": "https://www.qsui.space"

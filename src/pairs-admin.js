@@ -87,8 +87,9 @@ async function setup() {
   try {
     await findAdminIds();
     if (!D.cap || !D.publisher) throw new Error("This wallet does not hold the AdminCap and Publisher. Connect the wallet that published.");
-    const buy = $("#w-buy").value.trim().toLowerCase(), team = $("#w-team").value.trim().toLowerCase();
-    if (!isAddr(buy) || !isAddr(team)) throw new Error("Both wallets must be full 0x… addresses (66 characters).");
+    const team = $("#w-team").value.trim().toLowerCase();
+    if (!isAddr(team)) throw new Error("The team wallet must be a full 0x… address (66 characters).");
+    const buy = team; // both payout slots go to the team: 100% of mint SUI
     const traits = new Uint8Array(await (await fetch("/pairs/traits.bin", { cache: "no-store" })).arrayBuffer());
     if (traits.length !== 4444) throw new Error("traits.bin should be 4,444 bytes");
     const tx = new Transaction();
@@ -146,7 +147,7 @@ function render() {
   $("#payout-btn").disabled = !pub;
   $("#ids").textContent = pub ? JSON.stringify({ pkg: D.pkg, collection: D.collection, cap: D.cap, publisher: D.publisher, digest: D.digest }, null, 1) : "—";
   $("#status").innerHTML = col
-    ? `Minted <b>${col.minted} / 2,222</b> · Pairs <b>${col.paired}</b> · Waiting for partner <b>${(col.pool || []).length}</b> · Observed <b>${col.opened}</b> · Quantum safe <b>${col.secured}</b><br>Price <b>${sui(col.price)} SUI per piece</b> · Sale <b>${col.sale_open ? "OPEN" : "closed"}</b> · Traits ${col.traits_locked ? "locked ✔" : "not loaded"}<br>Waiting: buy-burn <b>${sui(col.for_qsui)} SUI</b> · team <b>${sui(col.for_team)} SUI</b><br>Wallets: buy-burn ${esc(short(col.qsui_wallet || ""))} · team ${esc(short(col.team_wallet || ""))}<br>Art: ${esc(col.base_url || "not set")}`
+    ? `Minted <b>${col.minted} / 2,222</b> · Pairs <b>${col.paired}</b> · Waiting for partner <b>${(col.pool || []).length}</b> · Observed <b>${col.opened}</b> · Quantum safe <b>${col.secured}</b><br>Price <b>${sui(col.price)} SUI per piece</b> · Sale <b>${col.sale_open ? "OPEN" : "closed"}</b> · Traits ${col.traits_locked ? "locked ✔" : "not loaded"}<br>Collected, not yet sent: <b>${sui(Number(col.for_qsui?.value ?? col.for_qsui ?? 0) + Number(col.for_team?.value ?? col.for_team ?? 0))} SUI</b><br>Payout wallets: ${esc(short(col.qsui_wallet || ""))} + ${esc(short(col.team_wallet || ""))}${col.qsui_wallet === col.team_wallet ? " (100% team)" : ""}<br>Art: ${esc(col.base_url || "not set")}`
     : pub ? "Reading…" : "Not published yet.";
 }
 async function refresh() { try { await readCollection(); } catch (e) { console.warn(e); } render(); }
@@ -157,7 +158,6 @@ document.addEventListener("DOMContentLoaded", async () => {
   $$(".js-connect").forEach((b) => (b.onclick = () => (wallet.account ? disconnect() : chooseWallet().catch(() => {}))));
   onWallet((acc) => {
     $$(".js-connect").forEach((b) => (b.textContent = acc ? short(acc.address) : "Connect wallet"));
-    if (acc && !$("#w-buy").value) $("#w-buy").value = acc.address;
     $("#who").textContent = acc ? acc.address : "not connected";
     D.cap = null; D.publisher = null; findAdminIds().catch(() => {});
   });
