@@ -127,6 +127,22 @@ async function sale(open) {
   await refresh();
 }
 
+async function setChecker() {
+  try {
+    await findAdminIds();
+    if (!D.cap) throw new Error("This wallet does not hold the AdminCap.");
+    const k = $("#ck").value.trim().toLowerCase();
+    if (!/^[0-9a-f]{64}$/.test(k)) throw new Error("The key must be 64 hex characters.");
+    const ready = await (await fetch("/api/pass", { cache: "no-store" })).json().catch(() => ({}));
+    if (!ready.ready) throw new Error("CHECKER_SEED is not set in Vercel yet (or the site wasn't redeployed after setting it).");
+    const tx = new Transaction();
+    tx.moveCall({ target: `${D.pkg}::pairs::set_checker`, arguments: [tx.object(D.cap), tx.object(D.collection), tx.pure.vector("u8", k.match(/.{2}/g).map((b) => parseInt(b, 16)))] });
+    await exec(tx, "Checker");
+    say("Quantum-safe checker is ON.", "good");
+  } catch (e) { say(`${e?.message || e}`, "bad"); }
+  await refresh();
+}
+
 async function payout() {
   try {
     const tx = new Transaction();
@@ -145,6 +161,8 @@ function render() {
   $("#setup-btn").disabled = !pub; $("#setup-btn").textContent = set ? "Update wallets & art URL" : "Set up (display, art, traits, wallets)";
   $("#open-btn").disabled = !set; $("#close-btn").disabled = !open;
   $("#payout-btn").disabled = !pub;
+  const ckOn = Array.isArray(col?.checker) ? col.checker.length > 0 : !!(col?.checker && String(col.checker).length);
+  $("#s4").dataset.done = ckOn; $("#ck-btn").disabled = !set; $("#ck-btn").textContent = ckOn ? "Checker is ON ✔ (update key)" : "Switch on the checker";
   $("#ids").textContent = pub ? JSON.stringify({ pkg: D.pkg, collection: D.collection, cap: D.cap, publisher: D.publisher, digest: D.digest }, null, 1) : "—";
   $("#status").innerHTML = col
     ? `Minted <b>${col.minted} / 2,222</b> · Pairs <b>${col.paired}</b> · Waiting for partner <b>${(col.pool || []).length}</b> · Observed <b>${col.opened}</b> · Quantum safe <b>${col.secured}</b><br>Price <b>${sui(col.price)} SUI per piece</b> · Sale <b>${col.sale_open ? "OPEN" : "closed"}</b> · Traits ${col.traits_locked ? "locked ✔" : "not loaded"}<br>Collected, not yet sent: <b>${sui(Number(col.for_qsui?.value ?? col.for_qsui ?? 0) + Number(col.for_team?.value ?? col.for_team ?? 0))} SUI</b><br>Payout wallets: ${esc(short(col.qsui_wallet || ""))} + ${esc(short(col.team_wallet || ""))}${col.qsui_wallet === col.team_wallet ? " (100% team)" : ""}<br>Art: ${esc(col.base_url || "not set")}`
@@ -164,6 +182,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   $("#pub-btn").onclick = publish; $("#setup-btn").onclick = setup;
   $("#open-btn").onclick = () => sale(true); $("#close-btn").onclick = () => sale(false);
   $("#payout-btn").onclick = payout;
+  $("#ck-btn").onclick = setChecker;
   $("#copy").onclick = () => navigator.clipboard?.writeText($("#ids").textContent).then(() => toast("Copied", "ok"));
   await refresh();
   autoReconnect();
