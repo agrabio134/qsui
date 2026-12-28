@@ -154,7 +154,7 @@ async function refresh() { try { await readCollection(); } catch (e) { console.w
 
 document.addEventListener("DOMContentLoaded", async () => {
   await loadIds();
-  $("#w-team").value = CONFIG.FEE_ADDRESS;
+  $("#w-team").value = "0x0d1c12d495d07a65961ad59cc87b43dd0cfcc5175d8e0039bf16ef38def18c65"; // Entangled Pairs team wallet
   $$(".js-connect").forEach((b) => (b.onclick = () => (wallet.account ? disconnect() : chooseWallet().catch(() => {}))));
   onWallet((acc) => {
     $$(".js-connect").forEach((b) => (b.textContent = acc ? short(acc.address) : "Connect wallet"));

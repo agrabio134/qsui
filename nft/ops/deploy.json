@@ -3,5 +3,6 @@
  "collection": "0xf2fea217511a78c29903dfdfe62586cf0213b3cf458905bc890d40c9f294af8b",
  "cap": "0x5bf058589273e2ea51c44d5ffc1bb8bc7f5477ba0a76be005668530dd724d678",
  "publisher": "0xfd1d5f178fcc9f2dad33dd2eed889e2224ffabc1eec4aaac762d5bdc118e8bfa",
- "payout": "100% to team wallet (both slots); team buys back and burns QSUI with 50%"
+ "payout": "100% to team wallet (both slots); team buys back and burns QSUI with 50%",
+ "team_wallet": "0x0d1c12d495d07a65961ad59cc87b43dd0cfcc5175d8e0039bf16ef38def18c65"
 }
