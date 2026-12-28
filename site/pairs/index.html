@@ -7,7 +7,7 @@
 <meta name="description" content="Two NFTs, two owners, one image. Mint one particle and it is entangled with a random partner.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Silkscreen&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Silkscreen&family=IBM+Plex+Mono:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#04051a;--panel:#0a0d2c;--line:#1b2260;--line2:#2b37a0;--ink:#eaf4ff;--mute:#9fb0e6;--dim:#6674b8;--blue:#2a7bff;--cy:#4fe3ff;--gold:#ffde82;--bad:#ff8a96;--px:4px}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -22,7 +22,7 @@ h1{font-size:clamp(40px,9vw,76px);margin:8px 0 12px}
 h2{font-size:30px;margin:44px 0 16px}
 .px{border:var(--px) solid var(--line2);box-shadow:0 0 0 var(--px) #000,8px 8px 0 0 rgba(42,123,255,.28);background:var(--panel)}
 header{display:flex;justify-content:space-between;align-items:center;padding:18px 0}
-.btn{font-family:Silkscreen,monospace;font-size:13px;text-transform:uppercase;padding:13px 18px;border:var(--px) solid var(--line2);background:var(--panel);color:var(--ink);box-shadow:5px 5px 0 0 #000;cursor:pointer}
+.btn{font-family:"IBM Plex Mono",monospace;font-weight:700;font-size:14px;letter-spacing:.04em;text-transform:uppercase;padding:13px 18px;border:var(--px) solid var(--line2);background:var(--panel);color:var(--ink);box-shadow:5px 5px 0 0 #000;cursor:pointer}
 .btn:active{transform:translate(3px,3px);box-shadow:2px 2px 0 0 #000}
 .btn.pri{background:var(--blue);border-color:#9cc4ff;color:#fff}
 .btn.gold{background:#5a3c04;border-color:var(--gold);color:var(--gold)}
@@ -32,9 +32,9 @@ header{display:flex;justify-content:space-between;align-items:center;padding:18p
 .hero{display:grid;grid-template-columns:1.1fr .9fr;gap:36px;align-items:center;padding:20px 0 8px}
 .duo{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:28px}
-.stat{padding:14px 16px}.stat b{display:block;font-family:"Pixelify Sans";font-size:28px;line-height:1.1}
+.stat{padding:14px 16px}.stat b{display:block;font-family:"IBM Plex Mono",monospace;font-weight:700;font-size:26px;line-height:1.15;letter-spacing:-.02em}
 .mint{padding:22px;margin-top:28px;display:flex;flex-wrap:wrap;gap:18px;align-items:center;justify-content:space-between}
-.qty{display:flex;align-items:center;gap:10px}.qty span{font-family:"Pixelify Sans";font-size:30px;min-width:44px;text-align:center}
+.qty{display:flex;align-items:center;gap:10px}.qty span{font-family:"IBM Plex Mono",monospace;font-weight:700;font-size:28px;min-width:44px;text-align:center}
 #msg{min-height:24px;margin-top:14px;color:var(--mute)}#msg.bad{color:var(--bad)}#msg.good{color:var(--cy)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:22px}
 .card{padding:12px}.card.safe{border-color:var(--gold)}
