@@ -1,6 +1,7 @@
 // Entangled Pairs admin: publish the contract and set it up, signed by the visitor's own wallet.
 import { SuiGraphQLClient } from "@mysten/sui/graphql";
 import { Transaction } from "@mysten/sui/transactions";
+import { Ed25519Keypair } from "@mysten/sui/keypairs/ed25519";
 import { CONFIG } from "./config.js";
 import { wallet, chooseWallet, disconnect, autoReconnect, onWallet, signAndExecute } from "./wallet.js";
 import { $, $$, esc, short, toast } from "./util.js";
@@ -127,6 +128,16 @@ async function sale(open) {
   await refresh();
 }
 
+const toHex = (u) => [...u].map((b) => b.toString(16).padStart(2, "0")).join("");
+function genKey() {
+  const seed = crypto.getRandomValues(new Uint8Array(32));
+  const pub = Ed25519Keypair.fromSecretKey(seed).getPublicKey().toRawBytes();
+  $("#seed").textContent = toHex(seed); $("#ck").value = toHex(pub);
+  try { localStorage.setItem("qsui-pairs-checker-pub", toHex(pub)); } catch {}
+  $("#gen-out").hidden = false;
+  say("New checker key made. Put the seed in Vercel as CHECKER_SEED, then switch the checker on with this public key.", "good");
+}
+
 async function setChecker() {
   try {
     await findAdminIds();
@@ -183,6 +194,9 @@ document.addEventListener("DOMContentLoaded", async () => {
   $("#open-btn").onclick = () => sale(true); $("#close-btn").onclick = () => sale(false);
   $("#payout-btn").onclick = payout;
   $("#ck-btn").onclick = setChecker;
+  $("#gen-btn").onclick = genKey;
+  $("#seed-copy").onclick = () => navigator.clipboard?.writeText($("#seed").textContent).then(() => toast("Seed copied", "ok"));
+  try { const k = localStorage.getItem("qsui-pairs-checker-pub"); if (k) $("#ck").value = k; } catch {}
   $("#copy").onclick = () => navigator.clipboard?.writeText($("#ids").textContent).then(() => toast("Copied", "ok"));
   await refresh();
   autoReconnect();

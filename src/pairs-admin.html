@@ -61,8 +61,12 @@ dialog::backdrop{background:rgba(1,6,18,.78)}
 <button class="btn go" id="open-btn" disabled>Set price &amp; open sale</button><button class="btn" id="close-btn" disabled>Close sale</button></section>
 
 <section class="step" id="s4"><h2><span>4</span>Quantum-safe checker</h2>
-<p>Switches on the gold check and the final form. Puts the checker's public key on chain. Do it after CHECKER_SEED is set in Vercel.</p>
-<label for="ck">Checker public key</label><input id="ck" value="fffcbf60e857b2227ff9d95d5986176c98f8350a964f0da23f9a49fd066f47ed">
+<p>Switches on the gold check and the final form. The key is made here in your browser and never leaves it: nothing is sent anywhere.</p>
+<button class="btn" id="gen-btn">A. Make a new checker key</button>
+<div id="gen-out" hidden>
+<label>CHECKER_SEED (secret: copy it into Vercel, then close this page. Don't send it to anyone.)</label><pre id="seed"></pre><button class="btn" id="seed-copy">Copy seed</button>
+<p style="margin-top:12px">B. In Vercel: project qsui → Settings → Environment Variables → add <b>CHECKER_SEED</b> = the seed (Production), save, then tell Claude to redeploy. C. Come back and press the button below.</p></div>
+<label for="ck">Checker public key (goes on chain, not secret)</label><input id="ck" value="">
 <button class="btn solid" id="ck-btn" disabled>Switch on the checker</button></section>
 
 <section class="step"><h2>Status</h2><div id="status">—</div><button class="btn" id="payout-btn" disabled>Send collected SUI to the team wallet</button></section>
