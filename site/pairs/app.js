@@ -37,7 +37,22 @@ async function loadCollection() {
   paintMint();
 }
 
+// Quantum-safe scanner is on only once its public key is on chain.
+const checkerOn = () => !!col && (Array.isArray(col.checker) ? col.checker.length > 0 : String(col.checker || '').length > 0);
+// Launch: January 2, 2027, 02:00 UTC. The page holds the button until then even if the sale is open.
+const LAUNCH = Date.UTC(2027, 0, 2, 2, 0, 0);
+function countdown() {
+  const ms = LAUNCH - Date.now();
+  if (ms <= 0) return '';
+  const d = Math.floor(ms / 864e5), h = Math.floor(ms / 36e5) % 24, m = Math.floor(ms / 6e4) % 60, s = Math.floor(ms / 1e3) % 60;
+  return `${d}d ${String(h).padStart(2, '0')}h ${String(m).padStart(2, '0')}m ${String(s).padStart(2, '0')}s`;
+}
+setInterval(() => { if (LAUNCH > Date.now() - 2000) paintMint(); }, 1000);
+
 function paintMint() {
+  document.body.classList.toggle('qs-on', checkerOn());
+  const cd = countdown();
+  if (cd) { const b = $('mintBtn'); b.textContent = `Mint opens in ${cd}`; b.disabled = true; $('less').disabled = true; $('more').disabled = true; return; }
   if (!col) return;
   const left = 2222 - Number(col.minted), max = Math.max(1, Math.min(Number(col.max_per_tx), left));
   qty = Math.min(qty, max);
@@ -128,7 +143,7 @@ function card(p, me) {
   if (wallet && account?.address === me) {
     if (paired && !opened) add('Observe', 'pri', () => act('open', p));
     else if (stale) add(safe ? 'Show final form' : 'Reveal', safe ? 'gold' : 'pri', () => act('sync', p));
-    if (opened && !mySafe && CFG.checker) add('Go quantum safe', 'gold', () => act('pass', p));
+    if (opened && !mySafe && CFG.checker && checkerOn()) add('Go quantum safe', 'gold', () => act('pass', p));
     add('Send', '', () => openSend(p));
   }
   el.append(img, h, line, tw);

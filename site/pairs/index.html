@@ -60,6 +60,7 @@ footer{margin-top:60px;color:var(--dim);font-size:12.5px}
 <section class="hero">
   <div>
     <div class="mono">2,222 particles / 1,111 pairs / 1,111 images</div>
+    <div class="mono" style="color:var(--gold);margin-top:6px">Mint opens January 2, 2027 · 02:00 UTC</div>
     <h1>Entangled Pairs</h1>
     <p class="lead">Mint one particle. It is entangled with a random other minter's particle. Two NFTs, two owners, one image.</p>
   </div>
@@ -95,7 +96,7 @@ footer{margin-top:60px;color:var(--dim);font-size:12.5px}
 <div class="steps">
   <div class="px"><b>1 Mint</b>You get one particle, unpaired. On-chain randomness entangles it with another minter's. Nobody picks their partner.</div>
   <div class="px"><b>2 Observe</b>Entangled pairs start in superposition. Either partner observes and the pair collapses to its one image. Both NFTs show it, each with its own side lit.</div>
-  <div class="px"><b>3 Go quantum safe</b>Add a quantum-safe key to your wallet and your side gets its pass. When both partners have one, the whole image takes its final form. You add a key. You never remove one.</div>
+  <div class="px"><b>3 Go quantum safe</b><span class="qs-only">Use a quantum-safe account in Slush (developer mode counts) at least once, then tap Go quantum safe on your piece. Your side gets the gold mark. When both partners have one, the whole image takes its final form.</span><span class="qs-off">The quantum-safe step switches on after launch. Then one tap gives your side its gold mark, and when both partners have one, the pair takes its final form.</span></div>
 </div>
 
 <style>
@@ -113,9 +114,18 @@ figure figcaption{display:flex;justify-content:space-between;gap:6px;padding:8px
 .rev .flow{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:18px 0;font-family:Silkscreen,monospace;font-size:12px;text-transform:uppercase;letter-spacing:.05em}
 .rev .flow span{border:2px solid var(--line2);padding:7px 10px;background:#04051a}.rev .flow i{font-style:normal;color:#ff9a3d}
 .rev .tag{font-family:"Pixelify Sans";font-size:22px;color:#ffb36b;margin-top:6px}
+body:not(.qs-on) .qs-only{display:none}body.qs-on .qs-off{display:none}
+.pool{padding:20px 22px;border-color:var(--cy)}.pool p{margin-bottom:10px;max-width:780px}.pool p.m{color:var(--mute);margin:0}
 .note{color:var(--dim);font-size:12.5px;margin-top:10px}
 @media(max-width:760px){.rares{grid-template-columns:1fr 1fr}.examples{grid-template-columns:1fr 1fr}}
 </style>
+
+<h2>How the entanglement waiting pool works ⚛️</h2>
+<div class="px pool">
+  <p><b>Your particle needs a partner to become entangled!</b></p>
+  <p>Every NFT is paired with another randomly selected minter, so the <b>first 20 minters will show as UNPAIRED</b> for a while. Don't worry, this is completely normal. Your NFT is safe in the waiting pool until the 21st mint arrives, and then the pairing begins.</p>
+  <p class="m">UNPAIRED doesn't mean something is broken. It simply means your particle is waiting for its other half.</p>
+</div>
 
 <h2>Sneak peek: the 10 rares</h2>
 <p class="lead" style="margin-bottom:18px">5 Hole pairs and 5 Box pairs hide among the 1,111 images. Nobody can choose one: on-chain randomness deals the image the moment a pair is observed. Shown here in their final form.</p>
@@ -124,13 +134,13 @@ figure figcaption{display:flex;justify-content:space-between;gap:6px;padding:8px
 <h2>Art examples</h2>
 <div class="legend"><span>Tap a card to step through it:</span><span>Your side &rarr; Partner's side &rarr; Gold check &rarr; Final form</span></div>
 <div class="examples"><figure class="px ex" data-id="7"><img loading="lazy" src="https://entangled-art-8795f8fa.pages.dev/v2/7a.png" alt="Tesseract"><span class="st">Your side</span><figcaption><span>Tesseract</span><span>#0007</span></figcaption></figure><figure class="px ex" data-id="1"><img loading="lazy" src="https://entangled-art-8795f8fa.pages.dev/v2/1a.png" alt="Cage"><span class="st">Your side</span><figcaption><span>Cage</span><span>#0001</span></figcaption></figure><figure class="px ex" data-id="14"><img loading="lazy" src="https://entangled-art-8795f8fa.pages.dev/v2/14a.png" alt="Helix"><span class="st">Your side</span><figcaption><span>Helix</span><span>#0014</span></figcaption></figure><figure class="px ex" data-id="12"><img loading="lazy" src="https://entangled-art-8795f8fa.pages.dev/v2/12a.png" alt="Pulsar"><span class="st">Your side</span><figcaption><span>Pulsar</span><span>#0012</span></figcaption></figure><figure class="px ex" data-id="77"><img loading="lazy" src="https://entangled-art-8795f8fa.pages.dev/v2/77a.png" alt="Crowned Rings"><span class="st">Your side</span><figcaption><span>Crowned Rings</span><span>#0077</span></figcaption></figure><figure class="px ex" data-id="13"><img loading="lazy" src="https://entangled-art-8795f8fa.pages.dev/v2/13a.png" alt="Broken Orbit"><span class="st">Your side</span><figcaption><span>Broken Orbit</span><span>#0013</span></figcaption></figure><figure class="px ex" data-id="19"><img loading="lazy" src="https://entangled-art-8795f8fa.pages.dev/v2/19a.png" alt="Twin Core"><span class="st">Your side</span><figcaption><span>Twin Core</span><span>#0019</span></figcaption></figure><figure class="px ex" data-id="5"><img loading="lazy" src="https://entangled-art-8795f8fa.pages.dev/v2/5a.png" alt="Atom"><span class="st">Your side</span><figcaption><span>Atom</span><span>#0005</span></figcaption></figure></div>
-<p class="note"><b style="color:var(--gold)">Your final form depends on your entangled partner.</b> Each holder adds a quantum-safe key (or creates a new quantum-safe account in Slush) and sends one transaction signed with it, then taps <b>Go quantum safe</b> here. One pass puts a gold mark on that holder's half. When both partners have one, both NFTs switch to the full final form. That's what makes final forms rare. Quantum-safe keys are in Slush developer mode today. Never use an option that removes your old key: adding a key is all this needs. If your partner finishes after you, tap <b>Sync</b> once on your piece to see it.</p>
+<p class="note"><b style="color:var(--gold)">Your final form depends on your entangled partner.</b> Each holder needs a quantum-safe account in Slush (developer mode counts) that has sent at least one transaction<span class="qs-only">, then taps <b>Go quantum safe</b> here. One tap</span><span class="qs-off">. Once the quantum-safe step is switched on, one tap</span> puts a gold mark on that holder's half. When both partners have one, both NFTs switch to the full final form. That's what makes final forms rare. Never use an option that removes your old key. If your partner finishes after you, tap <b>Show final form</b> once on your piece.</p>
 
 <h2>Where does the revenue go?</h2>
 <div class="px rev">
   <p>All revenue generated from NFT sales will be used to buy back <b>$QSUI</b>, and <b>100% of all purchased $QSUI will be permanently burned</b>, helping reduce the circulating supply and strengthen the token's long-term scarcity. 🔥</p>
   <div class="flow"><span>Mint</span><i>&rarr;</i><span>SUI to the team</span><i>&rarr;</i><span>Buy back $QSUI</span><i>&rarr;</i><span>Burn 100%</span></div>
-  <p>Our current goal is to help $QSUI reach its bonding target. We currently have almost 10M ONE in the bonding curve, and we still need approximately 10M more $QSUI to complete it.</p>
+  <p>Our current goal is to help $QSUI reach its bonding target. We currently have almost 10M ONE in the bonding curve, and we still need approximately 10M more ONE to complete it.</p>
   <p class="m">Any revenue left after the buyback and bonding will support continued development and improvements.</p>
   <p class="tag">Every mint has a purpose. Every buyback reduces supply. Every step brings us closer to our vision.</p>
 </div>
