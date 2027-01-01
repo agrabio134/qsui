@@ -154,6 +154,20 @@ async function setChecker() {
   await refresh();
 }
 
+async function setPool() {
+  try {
+    await findAdminIds();
+    if (!D.cap) throw new Error("This wallet does not hold the AdminCap.");
+    const n = Number($("#pool-n").value);
+    if (!(Number.isInteger(n) && n >= 1 && n <= 100)) throw new Error("Pool size must be a whole number from 1 to 100.");
+    const tx = new Transaction();
+    tx.moveCall({ target: `${D.pkg}::pairs::set_pool_target`, arguments: [tx.object(D.cap), tx.object(D.collection), tx.pure.u64(BigInt(n))] });
+    await exec(tx, "Pool size");
+    say(`Pool size is now ${n}.` + (n !== 20 ? " Remember: set it back to 20 before launch." : ""), "good");
+  } catch (e) { say(`${e?.message || e}`, "bad"); }
+  await refresh();
+}
+
 async function payout() {
   try {
     const tx = new Transaction();
@@ -172,11 +186,13 @@ function render() {
   $("#setup-btn").disabled = !pub; $("#setup-btn").textContent = set ? "Update wallets & art URL" : "Set up (display, art, traits, wallets)";
   $("#open-btn").disabled = !set; $("#close-btn").disabled = !open;
   $("#payout-btn").disabled = !pub;
+  $("#pool-btn").disabled = !set;
+  if (col?.pool_target && document.activeElement !== $("#pool-n")) $("#pool-n").value = col.pool_target;
   const ckOn = Array.isArray(col?.checker) ? col.checker.length > 0 : !!(col?.checker && String(col.checker).length);
   $("#s4").dataset.done = ckOn; $("#ck-btn").disabled = !set; $("#ck-btn").textContent = ckOn ? "Checker is ON ✔ (update key)" : "Switch on the checker";
   $("#ids").textContent = pub ? JSON.stringify({ pkg: D.pkg, collection: D.collection, cap: D.cap, publisher: D.publisher, digest: D.digest }, null, 1) : "—";
   $("#status").innerHTML = col
-    ? `Minted <b>${col.minted} / 2,222</b> · Pairs <b>${col.paired}</b> · Waiting for partner <b>${(col.pool || []).length}</b> · Observed <b>${col.opened}</b> · Quantum safe <b>${col.secured}</b><br>Price <b>${sui(col.price)} SUI per piece</b> · Sale <b>${col.sale_open ? "OPEN" : "closed"}</b> · Traits ${col.traits_locked ? "locked ✔" : "not loaded"}<br>Collected, not yet sent: <b>${sui(Number(col.for_qsui?.value ?? col.for_qsui ?? 0) + Number(col.for_team?.value ?? col.for_team ?? 0))} SUI</b><br>Payout wallets: ${esc(short(col.qsui_wallet || ""))} + ${esc(short(col.team_wallet || ""))}${col.qsui_wallet === col.team_wallet ? " (100% team)" : ""}<br>Art: ${esc(col.base_url || "not set")}`
+    ? `Minted <b>${col.minted} / 2,222</b> · Pool size <b>${col.pool_target}</b> · Pairs <b>${col.paired}</b> · Waiting for partner <b>${(col.pool || []).length}</b> · Observed <b>${col.opened}</b> · Quantum safe <b>${col.secured}</b><br>Price <b>${sui(col.price)} SUI per piece</b> · Sale <b>${col.sale_open ? "OPEN" : "closed"}</b> · Traits ${col.traits_locked ? "locked ✔" : "not loaded"}<br>Collected, not yet sent: <b>${sui(Number(col.for_qsui?.value ?? col.for_qsui ?? 0) + Number(col.for_team?.value ?? col.for_team ?? 0))} SUI</b><br>Payout wallets: ${esc(short(col.qsui_wallet || ""))} + ${esc(short(col.team_wallet || ""))}${col.qsui_wallet === col.team_wallet ? " (100% team)" : ""}<br>Art: ${esc(col.base_url || "not set")}`
     : pub ? "Reading…" : "Not published yet.";
 }
 async function refresh() { try { await readCollection(); } catch (e) { console.warn(e); } render(); }
@@ -194,6 +210,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   $("#open-btn").onclick = () => sale(true); $("#close-btn").onclick = () => sale(false);
   $("#payout-btn").onclick = payout;
   $("#ck-btn").onclick = setChecker;
+  $("#pool-btn").onclick = setPool;
   $("#gen-btn").onclick = genKey;
   $("#seed-copy").onclick = () => navigator.clipboard?.writeText($("#seed").textContent).then(() => toast("Seed copied", "ok"));
   try { const k = localStorage.getItem("qsui-pairs-checker-pub"); if (k) $("#ck").value = k; } catch {}
